@@ -61,6 +61,12 @@ Si los registros están en orden aleatorio, cada grupo cubre casi toda el área 
 
 PostGIS indexa geometrías con GiST [@hellerstein1995gist], que implementa un árbol R [@guttman1984rtrees] sobre cajas envolventes mínimas; el operador `&&` filtra por caja y `ST_Intersects` refina con la geometría exacta. DuckDB ofrece índices R-tree sobre tablas persistidas desde la versión 1.1, con la restricción de que solo aceleran filtros `WHERE` cuyo segundo argumento es constante en tiempo de planificación [@duckdbrtree], y desde la versión 1.3 un operador `SPATIAL_JOIN` que construye un R-tree temporal en memoria para cruces espaciales [@willison2025spatialjoins]. Sobre archivos GeoParquet, en cambio, el único mecanismo de poda es la @eq-fraccion-grupos.
 
+PostgreSQL ofrece además índices BRIN (*Block Range INdex*), que almacenan por cada rango de páginas del *heap* un resumen de los valores contenidos; para geometrías, PostGIS resume cada rango con su caja envolvente (`brin_geometry_inclusion_ops_2d`). Un BRIN es, por construcción, el análogo relacional de las estadísticas por grupo de filas de Parquet: ambos descartan bloques completos cuyo resumen no interseca la ventana, ambos son órdenes de magnitud más pequeños que un árbol R y ambos solo son eficaces si los datos están físicamente ordenados en el espacio. Por eso el experimento compara, sobre el mismo orden de Hilbert, la poda de Parquet con la de un BRIN en PostGIS.
+
+### Sistema de referencia: MAGNA-SIRGAS Origen Nacional
+
+Los predicados topológicos (`ST_Intersects`, derivado de la matriz DE-9IM) se evalúan en coordenadas geográficas EPSG:4326, porque así se publican los datos de Overture. Las medidas métricas, en cambio, exigen un sistema proyectado: para Colombia, el marco oficial MAGNA-SIRGAS / Origen Nacional (EPSG:9377), una proyección transversa de Mercator con origen en 4° N y 73° W. Dado que algunas instalaciones de PostGIS no incluyen este código en `spatial_ref_sys`, el proyecto lo registra de forma idempotente con `INSERT ... ON CONFLICT DO NOTHING` (`sql/01_epsg_9377.sql`) y el experimento E4 calcula el área construida en ambos motores con `ST_Transform` para verificar que producen el mismo resultado.
+
 ## Preguntas orientadoras e hipótesis
 
 1. ¿En qué magnitud reducen el formato columnar y el empuje de predicados los tiempos de filtrado espacial frente a un escaneo indexado en PostGIS?
@@ -71,12 +77,29 @@ Se plantean tres hipótesis verificables:
 * **H1**: para ventanas pequeñas (1 % del área) el índice GiST es competitivo o superior; a medida que crece la ventana y en agregaciones sin filtro espacial, DuckDB supera a PostGIS.
 * **H2**: el filtro sobre `bbox` reduce la latencia y los bytes leídos solo cuando el archivo está ordenado espacialmente.
 * **H3**: en el cruce espacial, reducir `memory_limit` por debajo del conjunto de trabajo aumenta la latencia por desborde a disco hasta producir errores de memoria.
+* **H4**: sobre datos ordenados por la curva de Hilbert, un índice BRIN en PostGIS reproduce el comportamiento de poda de las estadísticas de Parquet con un tamaño muy inferior al del índice GiST.
 
 ## Antecedentes en el trabajo de tesis
 
 El patrón evaluado se implementó primero en la plataforma de monitoreo de enfermedades foliares del maíz desarrollada como tesis de maestría del autor (repositorio privado). El 7 de octubre de 2026 se incorporó un servicio que adjunta la base PostGIS a una conexión DuckDB en memoria (`ATTACH ... (TYPE postgres)`), cruza las estadísticas zonales con los lotes y exporta el resultado con `COPY ... (FORMAT PARQUET)`. El código original se conserva en `antecedentes/tesis_purdue_maize/` con su fecha de autoría.
 
 Esa implementación dejó dos aprendizajes que este proyecto corrige: las consultas se construían concatenando texto (riesgo de inyección SQL), y no se verificaba que la salida incluyera los metadatos `geo`, de modo que el archivo podía ser Parquet común y no GeoParquet. El taller usa parámetros enlazados y audita los metadatos en cada exportación.
+
+## Relación con los contenidos de la asignatura
+
+El proyecto se apoya deliberadamente en los temas desarrollados durante el curso, como se resume en la @tbl-relacion-curso.
+
+| Semana | Contenido del curso | Uso en este proyecto |
+|:-:|:--|:--|
+| 1-2 | Docker Compose (`db-postgis`), volúmenes persistentes, `psql` | Entorno reproducible con PostGIS 17 y laboratorio DuckDB; conexión por `psql` y Python |
+| 3 | Arquitectura cliente-servidor, ACID, OGC Simple Features, WKB, `spatial_ref_sys`, EPSG:9377 con `ON CONFLICT` | Costo del socket frente a *in-process*; geometrías intercambiadas en WKB; registro idempotente de EPSG:9377 |
+| 5 | Diseño lógico, atomicidad de `the_geom` (1FN), identificadores | Esquema `t01` con claves primarias (`id`, `celda_id`) y geometría como tipo abstracto encapsulado |
+| 6 | DDL físico, almacenamiento contiguo, TOAST, cajas envolventes, DML masivo | Comparación del tamaño del *heap* + TOAST frente al almacenamiento columnar comprimido; carga masiva por lotes |
+| 7 | Spatial SQL y predicados DE-9IM | Filtros por ventana (`ST_Intersects`) y cruce espacial edificios × grilla en ambos motores |
+| 8 | Árbol R, GiST, BRIN, operador `&&`, `EXPLAIN (ANALYZE, BUFFERS)`, `ST_IsValid` | Variantes `pg_gist`, `pg_brin` y `pg_seq`; perfilamiento con planes de ejecución y bloques; auditoría de validez geométrica |
+| 13 | DuckDB espacial y GeoParquet (tema 01) | Tecnología evaluada frente a la línea base relacional |
+
+: Correspondencia entre los contenidos del curso y el proyecto {#tbl-relacion-curso}
 
 ## Diseño experimental
 
@@ -86,7 +109,11 @@ Esa implementación dejó dos aprendizajes que este proyecto corrige: las consul
 * **Grilla regular** de celdas de 0.0045° (~500 m) sobre la misma extensión.
 * **Conjuntos sintéticos** de 1, 5 y 10 millones de polígonos rectangulares con semilla fija, para el barrido de volumen de la pregunta 2.
 
-Cada conjunto se escribe en dos archivos GeoParquet con grupos de 100 000 filas y compresión ZSTD: uno ordenado por curva de Hilbert y otro en orden aleatorio. Los mismos registros se cargan en PostGIS a través de WKB, con índices GiST y B-Tree y `VACUUM ANALYZE`.
+Cada conjunto se escribe en dos archivos GeoParquet con grupos de 100 000 filas y compresión ZSTD: uno ordenado por curva de Hilbert y otro en orden aleatorio; ambos conservan la columna `orden` (posición en la curva). Los mismos registros se cargan en PostGIS a través de WKB, con clave primaria, índices GiST y B-Tree y `VACUUM ANALYZE`, y se crea una copia `t01.edificios_brin` escrita en el mismo orden de Hilbert con un índice BRIN. Las geometrías inválidas se reportan con `ST_IsValidReason` y no se reparan, para que ambos motores reciban datos idénticos. La @fig-area-estudio muestra el área de estudio y la @tbl-datos el tamaño de cada estructura física.
+
+<!-- Descomentar tras ejecutar scripts/05_describir_datos.py
+![Área de estudio: muestra de edificaciones de Overture Maps en Bogotá D. C., grilla de ~500 m y ventanas del experimento E1.](../../resultados/figuras/f1_area_estudio.png){#fig-area-estudio}
+-->
 
 ### Entorno de ejecución
 
@@ -107,9 +134,10 @@ Cada conjunto se escribe en dos archivos GeoParquet con grupos de 100 000 filas 
 | Código | Consulta | Variantes |
 |:-|:---|:---|
 | E0 | `SELECT 1` | proceso DuckDB vacío (línea base de RSS y lecturas) |
-| E1 | Conteo de edificaciones en ventanas del 1 %, 10 % y 50 % del área | `pg_gist`, `pg_seq`, `ddb_bbox`, `ddb_sin_bbox`, `ddb_bbox_desordenado` |
+| E1 | Conteo de edificaciones en ventanas del 1 %, 10 % y 50 % del área | `pg_gist`, `pg_brin`, `pg_seq`, `ddb_bbox`, `ddb_sin_bbox`, `ddb_bbox_desordenado` |
 | E2 | Conteo y altura media por clase | `pg`, `ddb` |
-| E3 | Edificaciones por celda de la grilla (cruce espacial) | `pg_gist`; `ddb` con `memory_limit` de 256 MB, 512 MB, 1 GB y 2 GB |
+| E3 | Edificaciones por celda de la grilla (cruce espacial) | `pg_gist`; `ddb` con `memory_limit` de 256 MB, 512 MB, 1 GB y 2 GB; repetido con 1, 5 y 10 millones de registros sintéticos |
+| E4 | Área construida por clase en EPSG:9377 (`ST_Transform` + `ST_Area`) | `pg`, `ddb` |
 
 : Matriz experimental {#tbl-matriz-experimental}
 
@@ -128,7 +156,8 @@ donde $\tilde{t}$ es la mediana de la latencia de extremo a extremo.
 import pandas as pd
 
 resumen = pd.read_csv("resultados/resumen.csv")
-e1 = resumen[resumen["experimento"] == "E1"].pivot(
+overture = resumen[resumen["volumen"] == "overture"]
+e1 = overture[overture["experimento"] == "E1"].pivot(
     index="parametro", columns="variante", values="t_mediana_s"
 )
 e1["S_gist_vs_bbox"] = e1["pg_gist"] / e1["ddb_bbox"]   # ecuación de aceleración
@@ -145,23 +174,52 @@ e1
 ## Resultados
 
 ::: {.callout-important}
-Completar después de ejecutar el benchmark. Cada valor debe provenir de `resultados/resumen.csv`.
+Completar después de ejecutar el benchmark. Cada valor debe provenir de `resultados/resumen.csv`, `resultados/tabla_datos.csv` y `resultados/fraccion_grupos.csv`.
 :::
 
-| Ventana | `pg_gist` (s) | `pg_seq` (s) | `ddb_bbox` (s) | `ddb_sin_bbox` (s) | `ddb_bbox_desordenado` (s) | $S$ |
-|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
-| 1 % | | | | | | |
-| 10 % | | | | | | |
-| 50 % | | | | | | |
+### Almacenamiento
 
-: E1. Latencia mediana del filtro espacial por ventana {#tbl-resultados-e1}
+| Estructura | Motor | Filas | Tamaño (MB) | Grupos o páginas |
+|:--|:--|:-:|:-:|:-:|
+| `edificios.parquet` (ordenado) | GeoParquet | | | |
+| `edificios_sin_orden.parquet` | GeoParquet | | | |
+| `t01.edificios` (*heap*) | PostGIS | | | |
+| `edificios_geom_gist` | PostGIS | | | |
+| `edificios_brin_geom` | PostGIS | | | |
+| `t01.edificios` total (TOAST e índices) | PostGIS | | | |
 
-| Variante | Latencia (s) | CPU (s) | RSS neto (MB) | Lecturas (MB) | `shared read` |
+: Tamaño físico de los datos en cada motor {#tbl-datos}
+
+### E1: filtro espacial por ventana
+
+| Ventana | $\rho$ ordenado | $\rho$ desordenado | `pg_gist` (s) | `pg_brin` (s) | `pg_seq` (s) | `ddb_bbox` (s) | `ddb_sin_bbox` (s) | `ddb_bbox_desordenado` (s) | $S$ |
+|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
+| 1 % | | | | | | | | | |
+| 10 % | | | | | | | | | |
+| 50 % | | | | | | | | | |
+
+: E1. Fracción de grupos de filas leídos (@eq-fraccion-grupos) y latencia mediana del filtro espacial por ventana {#tbl-resultados-e1}
+
+<!-- Descomentar cuando existan las figuras
+![Latencia mediana del filtro por ventana y variante; las barras de error representan medio rango intercuartílico.](../../resultados/figuras/f3_e1_latencia.png){#fig-e1-latencia}
+
+![Fracción de grupos de filas que el empuje de predicados no puede descartar, archivo ordenado frente a desordenado; la línea discontinua es la fracción ideal del área.](../../resultados/figuras/f4_fraccion_grupos.png){#fig-fraccion-grupos}
+
+![Megabytes accedidos por variante: lecturas de archivo en DuckDB y páginas de 8 KB (shared hit + read) en PostGIS.](../../resultados/figuras/f5_e1_lecturas.png){#fig-e1-lecturas}
+-->
+
+### E2: agregación analítica
+
+| Variante | Latencia (s) | CPU (s) | RSS neto (MB) | MB accedidos | `shared read` |
 |:-|:-:|:-:|:-:|:-:|:-:|
 | `pg` | | | | | |
 | `ddb` | | | | | |
 
 : E2. Agregación analítica por clase {#tbl-resultados-e2}
+
+<!-- ![Latencia mediana de la agregación por clase.](../../resultados/figuras/f6_e2_agregacion.png){#fig-e2-agregacion} -->
+
+### E3: cruce espacial y memoria
 
 | Variante | `memory_limit` | Latencia (s) | RSS neto (MB) | Estado |
 |:-|:-:|:-:|:-:|:-|
@@ -171,13 +229,29 @@ Completar después de ejecutar el benchmark. Cada valor debe provenir de `result
 | `ddb` | 1 GB | | | |
 | `ddb` | 2 GB | | | |
 
-: E3. Cruce espacial según presupuesto de memoria {#tbl-resultados-e3}
+: E3. Cruce espacial según presupuesto de memoria (datos de Overture) {#tbl-resultados-e3}
 
-<!-- Descomentar cuando existan las figuras:
-![Latencia mediana del filtro por ventana; las barras de error representan medio rango intercuartílico.](../../resultados/figuras/e1_ventanas.png){#fig-e1-ventanas}
+| Volumen | `pg_gist` (s) | `ddb` 256 MB (s) | `ddb` 512 MB (s) | `ddb` 1 GB (s) | `ddb` 2 GB (s) |
+|:-:|:-:|:-:|:-:|:-:|:-:|
+| 1 M | | | | | |
+| 5 M | | | | | |
+| 10 M | | | | | |
 
-![Latencia y memoria residente neta del cruce espacial en DuckDB según memory_limit; la línea discontinua es PostGIS con GiST.](../../resultados/figuras/e3_memoria.png){#fig-e3-memoria}
+: E3 repetido según volumen de datos sintéticos (pregunta 2); "falla" indica error de memoria {#tbl-resultados-volumen}
+
+<!-- Descomentar cuando existan las figuras
+![Latencia y memoria residente neta del cruce espacial en DuckDB según memory_limit; la línea discontinua es PostGIS con GiST.](../../resultados/figuras/f7_e3_memoria.png){#fig-e3-memoria}
+
+![Latencia del cruce espacial según volumen de datos y presupuesto de memoria.](../../resultados/figuras/f8_volumen.png){#fig-volumen}
 -->
+
+### E4: área en MAGNA-SIRGAS Origen Nacional
+
+| Clase | Área PostGIS (ha) | Área DuckDB (ha) | Latencia PostGIS (s) | Latencia DuckDB (s) |
+|:-|:-:|:-:|:-:|:-:|
+| | | | | |
+
+: E4. Área construida por clase en EPSG:9377 {#tbl-resultados-e4}
 
 ## Discusión
 
@@ -185,7 +259,9 @@ Completar después de ejecutar el benchmark. Cada valor debe provenir de `result
 
 * Contrastar H1 con la @tbl-resultados-e1: identificar el tamaño de ventana a partir del cual $S > 1$ y relacionarlo con la selectividad del índice GiST.
 * Contrastar H2 comparando `ddb_bbox` con `ddb_bbox_desordenado` y con los bytes leídos; relacionarlo con la @eq-fraccion-grupos.
-* Contrastar H3 con la @tbl-resultados-e3: identificar el `memory_limit` a partir del cual la latencia se degrada o la consulta falla, y repetir con los volúmenes sintéticos para responder la pregunta 2.
+* Contrastar H4 con la @tbl-datos y la @tbl-resultados-e1: comparar el tamaño del índice BRIN con el GiST y la latencia de `pg_brin` con la de `ddb_bbox`, ambos sobre el mismo orden de Hilbert.
+* Verificar con la @tbl-resultados-e4 que ambos motores producen la misma área en EPSG:9377 y discutir el costo de la transformación de coordenadas.
+* Contrastar H3 con la @tbl-resultados-e3 y la @tbl-resultados-volumen: identificar el `memory_limit` a partir del cual la latencia se degrada o la consulta falla, y repetir con los volúmenes sintéticos para responder la pregunta 2.
 * Separar, con E0 y con los tiempos de servidor de `EXPLAIN ANALYZE`, qué parte de la diferencia proviene del formato columnar y qué parte de eliminar el socket cliente-servidor.
 
 ## Limitaciones de la tecnología evaluada
@@ -209,6 +285,12 @@ docker compose exec lab python scripts/01_preparar_datos.py
 docker compose exec lab python scripts/02_cargar_postgis.py
 docker compose exec lab python scripts/03_benchmark.py --reps 5
 docker compose exec lab python scripts/04_graficas.py
+docker compose exec lab python scripts/05_describir_datos.py
+
+# Barrido de volumen (pregunta 2): repetir para 1, 5 y 10 millones
+docker compose exec lab python scripts/01_preparar_datos.py --fuente sintetico --n 5000000
+docker compose exec lab python scripts/02_cargar_postgis.py
+docker compose exec lab python scripts/03_benchmark.py --solo E3 --volumen sint_5M --salida resultados/benchmark_sint_5M.csv
 ```
 
 ## Referencias
