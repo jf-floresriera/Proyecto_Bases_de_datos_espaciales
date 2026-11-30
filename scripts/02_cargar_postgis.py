@@ -19,7 +19,7 @@ import psycopg
 import shapely
 from sqlalchemy import create_engine
 
-from comun import EDIFICIOS, GRILLA, conectar_duckdb, pg_dsn, pg_url
+from comun import EDIFICIOS, GRILLA, RAIZ, conectar_duckdb, pg_dsn, pg_url
 
 DDL_POST_CARGA = [
     # GeoAlchemy2 crea por defecto un índice espacial idx_<tabla>_geom; se
@@ -31,6 +31,13 @@ DDL_POST_CARGA = [
     "CREATE INDEX IF NOT EXISTS edificios_geom_gist ON t01.edificios USING GIST (geom)",
     "CREATE INDEX IF NOT EXISTS grilla_geom_gist ON t01.grilla USING GIST (geom)",
     "CREATE INDEX IF NOT EXISTS edificios_clase_btree ON t01.edificios (clase)",
+    # Copia físicamente ordenada por la curva de Hilbert (columna `orden`) con
+    # un índice BRIN: resume rangos de bloques con su caja envolvente, igual que
+    # las estadísticas min/max de cada grupo de filas de Parquet (semana 8).
+    "DROP TABLE IF EXISTS t01.edificios_brin",
+    "CREATE TABLE t01.edificios_brin AS SELECT * FROM t01.edificios ORDER BY orden",
+    "CREATE INDEX edificios_brin_geom ON t01.edificios_brin "
+    "USING BRIN (geom brin_geometry_inclusion_ops_2d) WITH (pages_per_range = 128)",
 ]
 
 
@@ -70,6 +77,9 @@ def main() -> None:
         con.execute("CREATE EXTENSION IF NOT EXISTS postgis")
         con.execute("CREATE EXTENSION IF NOT EXISTS pg_stat_statements")
         con.execute("CREATE SCHEMA IF NOT EXISTS t01")
+        # MAGNA-SIRGAS / Origen Nacional (EPSG:9377), usado en el experimento E4
+        con.execute((RAIZ / "sql" / "01_epsg_9377.sql").read_text(encoding="utf-8"))
+        print("[ddl] EPSG:9377 disponible en spatial_ref_sys")
 
     engine = create_engine(pg_url())
     cargar(EDIFICIOS, "edificios", engine)
@@ -83,6 +93,7 @@ def main() -> None:
             print(f"[ddl] {sentencia} ({time.perf_counter() - t0:.1f} s)")
         con.execute("VACUUM ANALYZE t01.edificios")
         con.execute("VACUUM ANALYZE t01.grilla")
+        con.execute("VACUUM ANALYZE t01.edificios_brin")
 
         filas, invalidas, srid = con.execute(
             "SELECT count(*), count(*) FILTER (WHERE NOT ST_IsValid(geom)), "
@@ -90,10 +101,18 @@ def main() -> None:
         ).fetchone()
         tam = con.execute(
             "SELECT pg_size_pretty(pg_total_relation_size('t01.edificios')), "
-            "pg_size_pretty(pg_relation_size('t01.edificios_geom_gist'))"
+            "pg_size_pretty(pg_relation_size('t01.edificios_geom_gist')), "
+            "pg_size_pretty(pg_relation_size('t01.edificios_brin_geom'))"
         ).fetchone()
+        # Las geometrías inválidas se reportan (ST_IsValidReason) pero no se
+        # reparan con ST_MakeValid, para que ambos motores reciban datos idénticos.
         print(f"[audit] edificios: {filas:,} filas, {invalidas} inválidas, SRID {srid}, "
-              f"tabla+índices {tam[0]}, GiST {tam[1]}")
+              f"tabla+índices {tam[0]}, GiST {tam[1]}, BRIN {tam[2]}")
+        for (razon, n) in con.execute(
+            "SELECT ST_IsValidReason(geom), count(*) FROM t01.edificios "
+            "WHERE NOT ST_IsValid(geom) GROUP BY 1 ORDER BY 2 DESC LIMIT 5"
+        ).fetchall():
+            print(f"[audit]   inválida: {razon} ({n})")
 
 
 if __name__ == "__main__":

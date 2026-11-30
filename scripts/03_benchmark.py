@@ -12,8 +12,13 @@ E1  Filtro espacial por ventana (1 %, 10 % y 50 % del área de estudio)
                    (empuje de predicados) + ST_Intersects
     ddb_sin_bbox   DuckDB sobre GeoParquet ordenado, solo ST_Intersects
     ddb_bbox_desordenado  DuckDB con filtro bbox sobre el archivo sin ordenar
+E1 incluye además ``pg_brin``: PostGIS sobre una copia de la tabla ordenada por
+    la misma curva de Hilbert con índice BRIN (resúmenes por rango de bloques),
+    el análogo relacional de las estadísticas min/max de Parquet.
 E2  Agregación analítica (conteo y altura media por clase, sin filtro espacial)
 E3  Cruce espacial edificios x grilla con barrido de memory_limit en DuckDB
+E4  Área construida por clase en MAGNA-SIRGAS Origen Nacional (EPSG:9377):
+    ST_Transform + ST_Area en ambos motores (consistencia geodésica y costo)
 
 Métricas por repetición
 -----------------------
@@ -58,17 +63,17 @@ from comun import (
 FRACCIONES = (0.01, 0.10, 0.50)
 MEMORIAS_E3 = ("256MB", "512MB", "1GB", "2GB")
 CAMPOS = [
-    "marca_tiempo", "experimento", "variante", "parametro", "rep", "t_s", "cpu_s",
+    "marca_tiempo", "volumen", "experimento", "variante", "parametro", "rep", "t_s", "cpu_s",
     "rss_mb", "rchar_mb", "read_mb", "pg_exec_ms", "shared_hit", "shared_read",
     "temp_written", "resultado", "error",
 ]
 
 
 # ---------------------------------------------------------------- consultas SQL
-def sql_pg_ventana(v) -> str:
+def sql_pg_ventana(v, tabla: str = "t01.edificios") -> str:
     x0, y0, x1, y1 = v
     env = f"ST_MakeEnvelope({x0}, {y0}, {x1}, {y1}, 4326)"
-    return f"SELECT count(*) FROM t01.edificios WHERE geom && {env} AND ST_Intersects(geom, {env})"
+    return f"SELECT count(*) FROM {tabla} WHERE geom && {env} AND ST_Intersects(geom, {env})"
 
 
 def sql_ddb_ventana(v, archivo: Path, con_bbox: bool) -> str:
@@ -88,6 +93,16 @@ SQL_PG_AGREGACION = (
 SQL_DDB_AGREGACION = (
     f"SELECT clase, count(*) AS n, round(avg(altura), 2) AS altura_media "
     f"FROM read_parquet('{EDIFICIOS}') GROUP BY clase ORDER BY clase"
+)
+# E4: el SRID 9377 se registra en spatial_ref_sys con sql/01_epsg_9377.sql.
+# Se redondea a hectáreas enteras para comparar ambos motores.
+SQL_PG_AREA_9377 = (
+    "SELECT clase, round(sum(ST_Area(ST_Transform(geom, 9377))) / 10000)::bigint AS ha "
+    "FROM t01.edificios GROUP BY clase ORDER BY clase"
+)
+SQL_DDB_AREA_9377 = (
+    "SELECT clase, round(sum(ST_Area(ST_Transform(geom, 'EPSG:4326', 'EPSG:9377', always_xy := true)))"
+    f" / 10000)::BIGINT AS ha FROM read_parquet('{EDIFICIOS}') GROUP BY clase ORDER BY clase"
 )
 SQL_PG_CRUCE = (
     "SELECT count(*) FROM ("
@@ -160,6 +175,9 @@ def medir_pg(sql: str, sin_indice: bool = False) -> dict:
 
 
 # ---------------------------------------------------------------- orquestación
+VOLUMEN = "overture"
+
+
 def ejecutar(escritor, experimento, variante, parametro, reps, medir) -> None:
     medir()  # calentamiento: no se registra
     tiempos = []
@@ -168,7 +186,7 @@ def ejecutar(escritor, experimento, variante, parametro, reps, medir) -> None:
             m = medir()
         except Exception as exc:  # noqa: BLE001 - el error queda en el CSV
             m = {"error": str(exc)[:300]}
-        fila = {"marca_tiempo": datetime.now().isoformat(timespec="seconds"),
+        fila = {"marca_tiempo": datetime.now().isoformat(timespec="seconds"), "volumen": VOLUMEN,
                 "experimento": experimento, "variante": variante,
                 "parametro": parametro, "rep": rep, **m}
         escritor.writerow({k: fila.get(k) for k in CAMPOS})
@@ -181,7 +199,9 @@ def ejecutar(escritor, experimento, variante, parametro, reps, medir) -> None:
 def main() -> None:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--reps", type=int, default=5)
-    p.add_argument("--solo", choices=("E1", "E2", "E3"))
+    p.add_argument("--solo", choices=("E1", "E2", "E3", "E4"))
+    p.add_argument("--volumen", default="overture",
+                   help="etiqueta del conjunto de datos cargado (overture, sint_1M, sint_5M, sint_10M)")
     p.add_argument("--salida", default=str(RESULTADOS / "benchmark.csv"))
     p.add_argument("--trabajador", action="store_true", help=argparse.SUPPRESS)
     p.add_argument("--sql", help=argparse.SUPPRESS)
@@ -192,6 +212,8 @@ def main() -> None:
         trabajador_duckdb(a.sql, a.memoria)
         return
 
+    global VOLUMEN
+    VOLUMEN = a.volumen
     salida = Path(a.salida)
     salida.parent.mkdir(parents=True, exist_ok=True)
     nuevo = not salida.exists()
@@ -206,6 +228,8 @@ def main() -> None:
             for fr in FRACCIONES:
                 v, par = ventana(fr), f"{fr:.0%}"
                 ejecutar(w, "E1", "pg_gist", par, a.reps, lambda v=v: medir_pg(sql_pg_ventana(v)))
+                ejecutar(w, "E1", "pg_brin", par, a.reps,
+                         lambda v=v: medir_pg(sql_pg_ventana(v, "t01.edificios_brin")))
                 ejecutar(w, "E1", "pg_seq", par, a.reps, lambda v=v: medir_pg(sql_pg_ventana(v), sin_indice=True))
                 ejecutar(w, "E1", "ddb_bbox", par, a.reps,
                          lambda v=v: medir_duckdb(sql_ddb_ventana(v, EDIFICIOS, True), mem))
@@ -222,6 +246,10 @@ def main() -> None:
             ejecutar(w, "E3", "pg_gist", "-", a.reps, lambda: medir_pg(SQL_PG_CRUCE))
             for m in MEMORIAS_E3:
                 ejecutar(w, "E3", "ddb", m, a.reps, lambda m=m: medir_duckdb(SQL_DDB_CRUCE, m))
+
+        if a.solo in (None, "E4"):
+            ejecutar(w, "E4", "pg", "EPSG:9377", a.reps, lambda: medir_pg(SQL_PG_AREA_9377))
+            ejecutar(w, "E4", "ddb", "EPSG:9377", a.reps, lambda: medir_duckdb(SQL_DDB_AREA_9377, mem))
 
     print(f"[export] resultados agregados a {salida}")
 

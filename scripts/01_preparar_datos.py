@@ -104,7 +104,7 @@ def crear_tabla_sintetica(con, n: int) -> None:
 
 def escribir_geoparquet(con) -> None:
     columnas = """
-        id, nombre, clase, altura, pisos, geom,
+        id, orden, nombre, clase, altura, pisos, geom,
         struct_pack(
             xmin := ST_XMin(geom), ymin := ST_YMin(geom),
             xmax := ST_XMax(geom), ymax := ST_YMax(geom)
@@ -115,13 +115,17 @@ def escribir_geoparquet(con) -> None:
     # Orden espacial: geometrías cercanas quedan en el mismo grupo de filas, lo
     # que estrecha los rangos min/max de bbox y hace efectivo el empuje.
     try:
-        orden = f"ST_Hilbert(geom, {CAJA})"
-        con.execute(f"SELECT {orden} FROM edificios LIMIT 1")
+        clave = f"ST_Hilbert(geom, {CAJA})"
+        con.execute(f"SELECT {clave} FROM edificios LIMIT 1")
     except Exception as exc:  # noqa: BLE001 - se informa y se usa un orden alternativo
         print(f"[aviso] ST_Hilbert no disponible ({exc}); se ordena por centroide")
-        orden = "ST_X(ST_Centroid(geom)), ST_Y(ST_Centroid(geom))"
+        clave = "ST_X(ST_Centroid(geom)), ST_Y(ST_Centroid(geom))"
 
-    con.execute(f"COPY (SELECT {columnas} FROM edificios ORDER BY {orden}) TO '{EDIFICIOS}' {opciones}")
+    # La columna `orden` (posición en la curva de Hilbert) se conserva en ambos
+    # archivos: PostGIS la usa para escribir una tabla físicamente ordenada y
+    # evaluar el índice BRIN con el mismo orden que el GeoParquet.
+    con.execute(f"CREATE OR REPLACE TABLE edificios AS SELECT *, row_number() OVER (ORDER BY {clave}) AS orden FROM edificios")
+    con.execute(f"COPY (SELECT {columnas} FROM edificios ORDER BY orden) TO '{EDIFICIOS}' {opciones}")
     con.execute(f"COPY (SELECT {columnas} FROM edificios ORDER BY random()) TO '{EDIFICIOS_SIN_ORDEN}' {opciones}")
 
 
