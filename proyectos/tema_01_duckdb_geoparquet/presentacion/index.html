@@ -657,7 +657,7 @@ pre.code{font:500 22px/1.55 var(--mono);background:rgba(0,0,0,.35);border:1px so
 <!-- 21 · Preguntas e hipótesis -->
 <section class="slide" data-title="Preguntas">
   <div class="kicker a">07 · Diseño experimental</div>
-  <h2 class="a" style="--d:1">Dos preguntas, <span class="grad">tres hipótesis.</span></h2>
+  <h2 class="a" style="--d:1">Dos preguntas, <span class="grad">cuatro hipótesis.</span></h2>
   <div class="row mt" style="gap:26px">
     <div class="card a" style="--d:2;flex:1"><div class="tag">P1</div><h3 class="mt2">¿Cuánto acelera el empuje de predicados frente a GiST?</h3></div>
     <div class="card a" style="--d:3;flex:1"><div class="tag">P2</div><h3 class="mt2">¿Cuánto volumen cabe en memoria antes de degradarse?</h3></div>
@@ -666,8 +666,9 @@ pre.code{font:500 22px/1.55 var(--mono);background:rgba(0,0,0,.35);border:1px so
     <div class="card a" style="--d:4;flex:1"><div class="mid grad" style="font-size:56px">H1</div><p>GiST gana en ventanas pequeñas; DuckDB en grandes.</p></div>
     <div class="card a" style="--d:5;flex:1"><div class="mid grad2" style="font-size:56px">H2</div><p>El bbox solo sirve con archivo ordenado.</p></div>
     <div class="card a" style="--d:6;flex:1"><div class="mid grad3" style="font-size:56px">H3</div><p>Menos memoria degrada el cruce hasta fallar.</p></div>
+    <div class="card a" style="--d:7;flex:1"><div class="mid grad2" style="font-size:56px">H4</div><p>BRIN ordenado imita la poda de Parquet.</p></div>
   </div>
-  <aside class="notes">P1: ¿en qué magnitud reducen el formato columnar y el empuje de predicados los tiempos de filtrado espacial frente a un escaneo indexado en PostGIS? P2: ¿cuál es el límite de volumen de geometrías complejas que DuckDB procesa en memoria antes de degradarse por paginación a disco? H1: en ventanas del 1 % GiST compite o gana; en ventanas del 50 % y agregaciones gana DuckDB. H2: el filtro bbox solo aporta si el archivo está ordenado espacialmente. H3: reducir memory_limit por debajo del conjunto de trabajo del cruce aumenta la latencia hasta producir errores.</aside>
+  <aside class="notes">P1: ¿en qué magnitud reducen el formato columnar y el empuje de predicados los tiempos de filtrado espacial frente a un escaneo indexado en PostGIS? P2: ¿cuál es el límite de volumen de geometrías complejas que DuckDB procesa en memoria antes de degradarse por paginación a disco? H1: en ventanas del 1 % GiST compite o gana; en ventanas del 50 % y agregaciones gana DuckDB. H2: el filtro bbox solo aporta si el archivo está ordenado espacialmente. H3: reducir memory_limit por debajo del conjunto de trabajo del cruce aumenta la latencia hasta producir errores. H4: sobre datos ordenados por Hilbert, un índice BRIN de PostGIS (semana 8) resume rangos de páginas con su caja envolvente, igual que las estadísticas por grupo de filas de Parquet, con un tamaño muy inferior al de GiST.</aside>
 </section>
 
 <!-- 22 · Datos y entorno -->
@@ -693,15 +694,16 @@ pre.code{font:500 22px/1.55 var(--mono);background:rgba(0,0,0,.35);border:1px so
 <!-- 23 · Experimentos -->
 <section class="slide" data-title="Experimentos">
   <div class="kicker a">07 · Matriz experimental</div>
-  <h2 class="a" style="--d:1">Cuatro experimentos, <span class="grad">cinco repeticiones cada uno.</span></h2>
+  <h2 class="a" style="--d:1;font-size:56px">Cinco experimentos, <span class="grad">cinco repeticiones cada uno.</span></h2>
   <div class="mx mt">
     <div class="h a" style="--d:2">Código</div><div class="h a" style="--d:2">Consulta</div><div class="h a" style="--d:2">Variantes</div>
     <div class="code a l" style="--d:3">E0</div><div class="a" style="--d:3">SELECT 1</div><div class="a" style="--d:3">Línea base del proceso DuckDB</div>
-    <div class="code a l" style="--d:4">E1</div><div class="a" style="--d:4">Ventanas 1 %, 10 %, 50 %</div><div class="a" style="--d:4">GiST · secuencial · bbox · sin bbox · desordenado</div>
+    <div class="code a l" style="--d:4">E1</div><div class="a" style="--d:4">Ventanas 1 %, 10 %, 50 %</div><div class="a" style="--d:4">GiST · BRIN · secuencial · bbox · sin bbox · desordenado</div>
     <div class="code a l" style="--d:5">E2</div><div class="a" style="--d:5">Agregación por clase</div><div class="a" style="--d:5">PostGIS frente a DuckDB</div>
-    <div class="code a l" style="--d:6">E3</div><div class="a" style="--d:6">Edificios × grilla</div><div class="a" style="--d:6">GiST · DuckDB con 256 MB a 2 GB</div>
+    <div class="code a l" style="--d:6">E3</div><div class="a" style="--d:6">Edificios × grilla</div><div class="a" style="--d:6">GiST · DuckDB 256 MB a 2 GB · 1, 5 y 10 M</div>
+    <div class="code a l" style="--d:7">E4</div><div class="a" style="--d:7">Área en EPSG:9377</div><div class="a" style="--d:7">MAGNA-SIRGAS en ambos motores</div>
   </div>
-  <div class="row mt2 a" style="--d:7;gap:12px;flex-wrap:wrap">
+  <div class="row mt2 a" style="--d:8;gap:12px;flex-wrap:wrap">
     <span class="tag">latencia</span><span class="tag">CPU</span><span class="tag">pico de RAM</span><span class="tag">bytes leídos</span><span class="tag">EXPLAIN ANALYZE BUFFERS</span><span class="tag">docker stats</span><span class="tag">mediana e IQR</span><span class="tag">mismo resultado verificado</span>
   </div>
   <aside class="notes">Cada variante: 1 calentamiento y 5 repeticiones; se reportan mediana y rango intercuartílico. DuckDB corre cada consulta en un subproceso nuevo para medir pico de RSS (ru_maxrss), CPU y lecturas (/proc/self/io); se resta la línea base E0. PostGIS: latencia de extremo a extremo desde el cliente y EXPLAIN (ANALYZE, BUFFERS) para tiempo de servidor y bloques shared hit/read. docker stats muestrea RAM y CPU de ambos contenedores. Se verifica que todas las variantes devuelvan el mismo resultado.</aside>

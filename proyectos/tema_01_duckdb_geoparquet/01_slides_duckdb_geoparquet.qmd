@@ -267,6 +267,7 @@ El código original está en antecedentes/tesis_purdue_maize, importado con su f
 * H1: con ventanas pequeñas (1 %), GiST compite o gana; con ventanas grandes (50 %) y agregaciones, DuckDB gana por lectura columnar y paralelismo.
 * H2: el filtro `bbox` solo aporta si el archivo está ordenado espacialmente.
 * H3: al reducir `memory_limit` por debajo del conjunto de trabajo del cruce espacial, la latencia crece por desborde a disco hasta fallar.
+* H4: un índice BRIN sobre datos ordenados por Hilbert reproduce la poda de Parquet con un tamaño muy inferior al de GiST.
 
 ## Datos y entorno
 
@@ -280,9 +281,10 @@ El código original está en antecedentes/tesis_purdue_maize, importado con su f
 | Experimento | Consulta | Variantes |
 |:-|:---|:---|
 | E0 | `SELECT 1` | línea base del proceso DuckDB |
-| E1 | Filtro por ventana 1 %, 10 %, 50 % | GiST, secuencial, DuckDB con/sin `bbox`, archivo desordenado |
+| E1 | Filtro por ventana 1 %, 10 %, 50 % | GiST, BRIN, secuencial, DuckDB con/sin `bbox`, archivo desordenado |
 | E2 | Conteo y altura media por clase | PostGIS frente a DuckDB |
-| E3 | Cruce edificios x grilla | GiST frente a DuckDB con `memory_limit` 256 MB a 2 GB |
+| E3 | Cruce edificios x grilla | GiST frente a DuckDB con `memory_limit` 256 MB a 2 GB; 1, 5 y 10 M de registros |
+| E4 | Área construida en EPSG:9377 | MAGNA-SIRGAS Origen Nacional en ambos motores |
 
 : Matriz experimental {#tbl-experimentos}
 

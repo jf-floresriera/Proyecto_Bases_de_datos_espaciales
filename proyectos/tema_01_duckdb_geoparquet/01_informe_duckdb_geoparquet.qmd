@@ -31,6 +31,20 @@ En ese escenario, un motor orientado a filas paga tres costos que no aportan a l
 2. **Ejecución tupla a tupla**: el modelo iterador procesa un registro por llamada, con poca reutilización de la caché de la CPU.
 3. **Transferencia cliente-servidor**: todo resultado atraviesa un socket TCP, con llamadas al sistema y serialización binaria; Raasveldt y Mühleisen mostraron que este costo puede dominar el tiempo total de un flujo analítico [@raasveldt2017hostage].
 
+```{mermaid}
+%%| label: fig-arquitecturas
+%%| fig-cap: "Ruta de los datos en PostgreSQL/PostGIS (cliente-servidor) y en DuckDB sobre GeoParquet (in-process)"
+flowchart LR
+  subgraph CS[Cliente-servidor: PostgreSQL/PostGIS]
+    A[Script Python] -- SQL por TCP --> B[Proceso servidor]
+    B --> C[(Heap + TOAST + índices GiST/BRIN)]
+    B -- filas serializadas por TCP --> A
+  end
+  subgraph IP[In-process: DuckDB]
+    D[Script Python + DuckDB en el mismo proceso] --> E[(GeoParquet local o S3)]
+  end
+```
+
 DuckDB responde a los tres: almacena y procesa por columnas, ejecuta operadores vectorizados heredados de la línea de investigación de MonetDB/X100 [@boncz2005x100] y se ejecuta dentro del proceso del cliente, sin socket [@raasveldt2019duckdb]. GeoParquet, por su parte, estandariza cómo guardar geometrías dentro de Apache Parquet, el formato columnar abierto de los lagos de datos, de modo que el mismo archivo pueda consultarse en disco local o en almacenamiento de objetos sin ingestión previa [@geoparquet2024v110].
 
 ## Marco teórico

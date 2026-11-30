@@ -189,11 +189,34 @@ RESET enable_indexscan;
 RESET enable_bitmapscan;
 ```
 
+La misma ventana sobre la copia ordenada por la curva de Hilbert con índice BRIN (semana 8). El plan muestra `Bitmap Index Scan` sobre `edificios_brin_geom` y la línea `Rows Removed by Index Recheck`: el BRIN descarta rangos de páginas completos, igual que Parquet descarta grupos de filas.
+
+```{sql}
+--| label: query-pg-ventana-brin
+EXPLAIN (ANALYZE, BUFFERS)
+SELECT count(*)
+FROM t01.edificios_brin
+WHERE geom && ST_MakeEnvelope(-74.11, 4.62, -74.05, 4.68, 4326)
+  AND ST_Intersects(geom, ST_MakeEnvelope(-74.11, 4.62, -74.05, 4.68, 4326));
+```
+
 ```{sql}
 --| label: audit-pg-tamano
 SELECT pg_size_pretty(pg_relation_size('t01.edificios'))           AS tabla,
        pg_size_pretty(pg_relation_size('t01.edificios_geom_gist')) AS indice_gist,
+       pg_size_pretty(pg_relation_size('t01.edificios_brin_geom')) AS indice_brin,
        pg_size_pretty(pg_total_relation_size('t01.edificios'))     AS total;
+```
+
+```{sql}
+--| label: audit-pg-epsg-9377
+-- MAGNA-SIRGAS / Origen Nacional registrado por sql/01_epsg_9377.sql (semana 3)
+SELECT srid, auth_name, proj4text FROM spatial_ref_sys WHERE srid = 9377;
+
+SELECT clase, round(sum(ST_Area(ST_Transform(geom, 9377))) / 10000) AS hectareas
+FROM t01.edificios
+GROUP BY clase
+ORDER BY hectareas DESC;
 ```
 
 ```{bash}
