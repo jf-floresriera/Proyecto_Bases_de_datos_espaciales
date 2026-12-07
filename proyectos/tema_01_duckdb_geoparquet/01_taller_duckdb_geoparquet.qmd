@@ -1,7 +1,7 @@
 ---
 title: "Taller 01: DuckDB espacial y GeoParquet"
 subtitle: "Del lago de datos en la nube a la base relacional: mismo SQL, dos arquitecturas"
-author: "Jesús Enrique Flores Riera y Raúl Andrés Posada"
+author: "Jesús Enrique Flores Riera y Raúl Andrés Posada Maldonado"
 format:
   html:
     toc: true
@@ -452,7 +452,7 @@ Referencia del estudio completo (2 279 533 edificios, *referencia del equipo*, d
 
 : Ingesta y almacenamiento en el estudio completo {#tbl-taller-ingesta}
 
-Como el costo crece aproximadamente de forma proporcional al número de filas, para los 117 895 edificios del taller se esperan del orden de unas cuatro decenas de MB en PostGIS (estimación por proporción, **no medida**) frente a 11,3 MB del GeoParquet.
+Para los 117 895 edificios del taller, el tamaño de la tabla PostGIS y el tiempo de carga no se midieron: cada participante los obtiene en el momento B y los compara con los 11,3 MB del GeoParquet.
 :::
 
 ::: {.callout-tip}
@@ -743,8 +743,8 @@ En QGIS, los edificios deben dibujarse sobre Teusaquillo y Chapinero.
 | Área construida de la zona (ha) | | 1331,3 | Medido |
 | Tamaño del GeoParquet ordenado (MB) | | 11,3 (≈ 12) | Medido |
 | Tamaño del GeoParquet desordenado (MB) | | 15,9 | Medido (control) |
-| Tamaño de la tabla PostGIS con índice (MB) | | ≈ 42 | Estimación proporcional del estudio completo (806 MB para 2,28 M); no medida para la zona |
-| Tiempo de `COPY` + índice GiST (s) | | ≈ 0,8 | Estimación proporcional del estudio completo (14,5 s para 2,28 M); no medida para la zona |
+| Tamaño de la tabla PostGIS con índice (MB) | | completo con su equipo | Se mide en el momento B (`pg_total_relation_size`) |
+| Tiempo de `COPY` + índice GiST (s) | | completo con su equipo | Se mide en el momento B |
 | Edificios en la ventana de la Ciudad Universitaria | | 7033 | Medido |
 | Consulta 1 (ventana): DuckDB / PostGIS (ms) | | 4,6 / completo con su equipo | DuckDB medido; PostGIS depende del contenedor |
 | Consulta 2 (agregación): DuckDB / PostGIS (ms) | | 49,8 / completo con su equipo | DuckDB medido; PostGIS depende del contenedor |
@@ -752,7 +752,7 @@ En QGIS, los edificios deben dibujarse sobre Teusaquillo y Chapinero.
 
 : Hoja de resultados del taller {#tbl-hoja-resultados}
 
-Los valores *medidos* se obtuvieron ejecutando las celdas con DuckDB 1.4.4 sobre `datos_taller/edificios_zona_plan_b.parquet`. Los tiempos dependen del equipo de cada participante y se discuten en el Bloque 3 junto con los resultados del informe. Las dos estimaciones proporcionales son un orden de magnitud para comprobar que la carga es razonable, no un resultado experimental.
+Los valores *medidos* se obtuvieron ejecutando las celdas con DuckDB 1.4.4 sobre `datos_taller/edificios_zona_plan_b.parquet`. Los tiempos dependen del equipo de cada participante y se discuten en el Bloque 3 junto con los resultados del informe.
 
 ::: {.callout-tip}
 ## Preguntas reflexivas del cierre

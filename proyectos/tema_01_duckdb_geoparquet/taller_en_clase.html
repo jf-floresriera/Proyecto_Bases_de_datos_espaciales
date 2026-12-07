@@ -6,7 +6,7 @@
 
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
-<meta name="author" content="Jesús Enrique Flores Riera y Raúl Andrés Posada">
+<meta name="author" content="Jesús Enrique Flores Riera y Raúl Andrés Posada Maldonado">
 
 <title>Taller 01: DuckDB espacial y GeoParquet</title>
 <style>
@@ -2281,7 +2281,7 @@ vertical-align: -.125em;
     <div>
     <div class="quarto-title-meta-heading">Autor/a</div>
     <div class="quarto-title-meta-contents">
-             <p>Jesús Enrique Flores Riera y Raúl Andrés Posada </p>
+             <p>Jesús Enrique Flores Riera y Raúl Andrés Posada Maldonado </p>
           </div>
   </div>
     
@@ -2869,7 +2869,7 @@ Tabla 3: Ingesta y almacenamiento en el estudio completo
 </div>
 </figure>
 </div>
-<p>Como el costo crece aproximadamente de forma proporcional al número de filas, para los 117 895 edificios del taller se esperan del orden de unas cuatro decenas de MB en PostGIS (estimación por proporción, <strong>no medida</strong>) frente a 11,3 MB del GeoParquet.</p>
+<p>Para los 117 895 edificios del taller, el tamaño de la tabla PostGIS y el tiempo de carga no se midieron: cada participante los obtiene en el momento B y los compara con los 11,3 MB del GeoParquet.</p>
 </div>
 </div>
 <div class="callout callout-style-default callout-tip callout-titled">
@@ -3302,14 +3302,14 @@ Tabla 5: Hoja de resultados del taller
 <tr class="odd">
 <td style="text-align: left;">Tamaño de la tabla PostGIS con índice (MB)</td>
 <td style="text-align: center;"></td>
-<td style="text-align: center;">≈ 42</td>
-<td style="text-align: left;">Estimación proporcional del estudio completo (806 MB para 2,28 M); no medida para la zona</td>
+<td style="text-align: center;">completo con su equipo</td>
+<td style="text-align: left;">Se mide en el momento B (<code>pg_total_relation_size</code>)</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">Tiempo de <code>COPY</code> + índice GiST (s)</td>
 <td style="text-align: center;"></td>
-<td style="text-align: center;">≈ 0,8</td>
-<td style="text-align: left;">Estimación proporcional del estudio completo (14,5 s para 2,28 M); no medida para la zona</td>
+<td style="text-align: center;">completo con su equipo</td>
+<td style="text-align: left;">Se mide en el momento B</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">Edificios en la ventana de la Ciudad Universitaria</td>
@@ -3340,7 +3340,7 @@ Tabla 5: Hoja de resultados del taller
 </div>
 </figure>
 </div>
-<p>Los valores <em>medidos</em> se obtuvieron ejecutando las celdas con DuckDB 1.4.4 sobre <code>datos_taller/edificios_zona_plan_b.parquet</code>. Los tiempos dependen del equipo de cada participante y se discuten en el Bloque 3 junto con los resultados del informe. Las dos estimaciones proporcionales son un orden de magnitud para comprobar que la carga es razonable, no un resultado experimental.</p>
+<p>Los valores <em>medidos</em> se obtuvieron ejecutando las celdas con DuckDB 1.4.4 sobre <code>datos_taller/edificios_zona_plan_b.parquet</code>. Los tiempos dependen del equipo de cada participante y se discuten en el Bloque 3 junto con los resultados del informe.</p>
 <div class="callout callout-style-default callout-tip callout-titled">
 <div class="callout-header d-flex align-content-center">
 <div class="callout-icon-container">
