@@ -1,47 +1,13 @@
 % Referencias del Tema 01: DuckDB espacial y GeoParquet
 
-% ---------------------------------------------------------------- fundamentos
-@inproceedings{guttman1984rtrees,
-  author    = {Guttman, Antonin},
-  title     = {R-Trees: A Dynamic Index Structure for Spatial Searching},
-  booktitle = {Proceedings of the 1984 ACM SIGMOD International Conference on Management of Data},
-  pages     = {47--57},
-  year      = {1984},
+@inproceedings{raasveldt2019duckdb,
+  author    = {Raasveldt, Mark and M{\"u}hleisen, Hannes},
+  title     = {{DuckDB}: An Embeddable Analytical Database},
+  booktitle = {Proceedings of the 2019 International Conference on Management of Data (SIGMOD '19)},
+  pages     = {1981--1984},
   publisher = {ACM},
-  doi       = {10.1145/602259.602266}
-}
-
-@inproceedings{hellerstein1995gist,
-  author    = {Hellerstein, Joseph M. and Naughton, Jeffrey F. and Pfeffer, Avi},
-  title     = {Generalized Search Trees for Database Systems},
-  booktitle = {Proceedings of the 21st International Conference on Very Large Data Bases (VLDB)},
-  pages     = {562--573},
-  year      = {1995}
-}
-
-@inproceedings{stonebraker2005cstore,
-  author    = {Stonebraker, Mike and Abadi, Daniel J. and Batkin, Adam and Chen, Xuedong and Cherniack, Mitch and Ferreira, Miguel and Lau, Edmond and Lin, Amerson and Madden, Sam and O'Neil, Elizabeth and O'Neil, Pat and Rasin, Alex and Tran, Nga and Zdonik, Stan},
-  title     = {C-Store: A Column-oriented DBMS},
-  booktitle = {Proceedings of the 31st International Conference on Very Large Data Bases (VLDB)},
-  pages     = {553--564},
-  year      = {2005}
-}
-
-@inproceedings{boncz2005x100,
-  author    = {Boncz, Peter and Zukowski, Marcin and Nes, Niels},
-  title     = {MonetDB/X100: Hyper-Pipelining Query Execution},
-  booktitle = {Proceedings of the Second Biennial Conference on Innovative Data Systems Research (CIDR)},
-  year      = {2005}
-}
-
-@article{melnik2010dremel,
-  author  = {Melnik, Sergey and Gubarev, Andrey and Long, Jing Jing and Romer, Geoffrey and Shivakumar, Shiva and Tolton, Matt and Vassilakis, Theo},
-  title   = {Dremel: Interactive Analysis of Web-Scale Datasets},
-  journal = {Proceedings of the VLDB Endowment},
-  volume  = {3},
-  number  = {1--2},
-  pages   = {330--339},
-  year    = {2010}
+  year      = {2019},
+  doi       = {10.1145/3299869.3320212}
 }
 
 @article{raasveldt2017hostage,
@@ -51,33 +17,160 @@
   volume  = {10},
   number  = {10},
   pages   = {1022--1033},
-  year    = {2017}
+  year    = {2017},
+  doi     = {10.14778/3115404.3115408}
 }
 
-@inproceedings{raasveldt2019duckdb,
-  author    = {Raasveldt, Mark and M{\"u}hleisen, Hannes},
-  title     = {DuckDB: An Embeddable Analytical Database},
-  booktitle = {Proceedings of the 2019 International Conference on Management of Data (SIGMOD)},
-  pages     = {1981--1984},
-  year      = {2019},
+@inproceedings{raasveldt2018fair,
+  author    = {Raasveldt, Mark and Holanda, Pedro and Gubner, Tim and M{\"u}hleisen, Hannes},
+  title     = {Fair Benchmarking Considered Difficult: Common Pitfalls in Database Performance Testing},
+  booktitle = {Proceedings of the Workshop on Testing Database Systems (DBTest '18)},
+  pages     = {1--6},
   publisher = {ACM},
-  doi       = {10.1145/3299869.3320212}
+  year      = {2018},
+  doi       = {10.1145/3209950.3209955}
 }
 
-% ---------------------------------------------------------------- especificaciones
+@inproceedings{stonebraker2005cstore,
+  author    = {Stonebraker, Mike and Abadi, Daniel J. and Batkin, Adam and Chen, Xuedong and Cherniack, Mitch and Ferreira, Miguel and Lau, Edmond and Lin, Amerson and Madden, Sam and O'Neil, Elizabeth and O'Neil, Pat and Rasin, Alex and Tran, Nga and Zdonik, Stan},
+  title     = {C-Store: A Column-oriented {DBMS}},
+  booktitle = {Proceedings of the 31st International Conference on Very Large Data Bases (VLDB '05)},
+  pages     = {553--564},
+  year      = {2005}
+}
+
+@inproceedings{boncz2005x100,
+  author    = {Boncz, Peter and Zukowski, Marcin and Nes, Niels},
+  title     = {{MonetDB/X100}: Hyper-Pipelining Query Execution},
+  booktitle = {Second Biennial Conference on Innovative Data Systems Research (CIDR 2005)},
+  pages     = {225--237},
+  year      = {2005}
+}
+
+@article{abadi2013column,
+  author  = {Abadi, Daniel and Boncz, Peter and Harizopoulos, Stavros and Idreos, Stratos and Madden, Samuel},
+  title   = {The Design and Implementation of Modern Column-Oriented Database Systems},
+  journal = {Foundations and Trends in Databases},
+  volume  = {5},
+  number  = {3},
+  pages   = {197--280},
+  year    = {2013},
+  doi     = {10.1561/1900000024}
+}
+
+@article{melnik2010dremel,
+  author  = {Melnik, Sergey and Gubarev, Andrey and Long, Jing Jing and Romer, Geoffrey and Shivakumar, Shiva and Tolton, Matt and Vassilakis, Theo},
+  title   = {Dremel: Interactive Analysis of Web-Scale Datasets},
+  journal = {Proceedings of the VLDB Endowment},
+  volume  = {3},
+  number  = {1--2},
+  pages   = {330--339},
+  year    = {2010},
+  doi     = {10.14778/1920841.1920886}
+}
+
+@inproceedings{guttman1984rtree,
+  author    = {Guttman, Antonin},
+  title     = {R-trees: A Dynamic Index Structure for Spatial Searching},
+  booktitle = {Proceedings of the 1984 ACM SIGMOD International Conference on Management of Data},
+  pages     = {47--57},
+  publisher = {ACM},
+  year      = {1984},
+  doi       = {10.1145/602259.602266}
+}
+
+@inproceedings{hellerstein1995gist,
+  author    = {Hellerstein, Joseph M. and Naughton, Jeffrey F. and Pfeffer, Avi},
+  title     = {Generalized Search Trees for Database Systems},
+  booktitle = {Proceedings of the 21st International Conference on Very Large Data Bases (VLDB '95)},
+  pages     = {562--573},
+  year      = {1995}
+}
+
+@article{hilbert1891,
+  author  = {Hilbert, David},
+  title   = {Ueber die stetige Abbildung einer Line auf ein Fl{\"a}chenst{\"u}ck},
+  journal = {Mathematische Annalen},
+  volume  = {38},
+  number  = {3},
+  pages   = {459--460},
+  year    = {1891},
+  doi     = {10.1007/BF01199431}
+}
+
+@inproceedings{kamel1994hilbert,
+  author    = {Kamel, Ibrahim and Faloutsos, Christos},
+  title     = {Hilbert {R}-tree: An Improved {R}-tree using Fractals},
+  booktitle = {Proceedings of the 20th International Conference on Very Large Data Bases (VLDB '94)},
+  pages     = {500--509},
+  year      = {1994}
+}
+
+@book{jain1991art,
+  author    = {Jain, Raj},
+  title     = {The Art of Computer Systems Performance Analysis: Techniques for Experimental Design, Measurement, Simulation, and Modeling},
+  publisher = {Wiley},
+  address   = {New York},
+  year      = {1991}
+}
+
+@misc{geoparquet2024spec,
+  author       = {{Open Geospatial Consortium}},
+  title        = {{GeoParquet} specification, version 1.1.0},
+  year         = {2024},
+  howpublished = {\url{https://geoparquet.org/releases/v1.1.0/}},
+  note         = {Consultado el 6 de diciembre de 2026}
+}
+
+@misc{parquet2026format,
+  author       = {{Apache Software Foundation}},
+  title        = {Apache Parquet: file format documentation},
+  year         = {2026},
+  howpublished = {\url{https://parquet.apache.org/docs/file-format/}},
+  note         = {Consultado el 6 de diciembre de 2026}
+}
+
+@misc{overture2026buildings,
+  author       = {{Overture Maps Foundation}},
+  title        = {Overture Maps buildings theme, release 2026-11-18.0},
+  year         = {2026},
+  howpublished = {\url{https://docs.overturemaps.org/guides/buildings/}},
+  note         = {Consultado el 6 de diciembre de 2026}
+}
+
+@misc{duckdb2026spatial,
+  author       = {{DuckDB Foundation}},
+  title        = {Spatial extension documentation},
+  year         = {2026},
+  howpublished = {\url{https://duckdb.org/docs/stable/core_extensions/spatial/overview}},
+  note         = {Consultado el 6 de diciembre de 2026}
+}
+
+@misc{duckdb2026postgres,
+  author       = {{DuckDB Foundation}},
+  title        = {PostgreSQL extension documentation},
+  year         = {2026},
+  howpublished = {\url{https://duckdb.org/docs/stable/core_extensions/postgres}},
+  note         = {Consultado el 6 de diciembre de 2026}
+}
+
+@misc{postgis2026manual,
+  author       = {{PostGIS Project Steering Committee}},
+  title        = {{PostGIS} 3.5 manual},
+  year         = {2026},
+  howpublished = {\url{https://postgis.net/docs/manual-3.5/}},
+  note         = {Consultado el 6 de diciembre de 2026}
+}
+
+% ---------------------------------------------------------------- entradas del repositorio original (GeoParquet, DuckDB, aplicaciones)
+
+% ---------------------------------------------------------------- entradas del repositorio original (GeoParquet, DuckDB, aplicaciones)
 @misc{geoparquet2023v100,
   author       = {{GeoParquet Community}},
   title        = {GeoParquet 1.0.0 Released},
   year         = {2023},
   howpublished = {Cloud-Native Geospatial Forum},
   url          = {https://cloudnativegeo.org/blog/2023/09/geoparquet-1.0.0-released/}
-}
-
-@misc{geoparquet2024v110,
-  author       = {{Open Geospatial Consortium}},
-  title        = {GeoParquet Specification, version 1.1.0},
-  year         = {2024},
-  url          = {https://geoparquet.org/releases/v1.1.0}
 }
 
 @misc{cng2025geoparquet2,
@@ -95,6 +188,7 @@
 }
 
 % ---------------------------------------------------------------- DuckDB
+
 @misc{duckdb2023spatial,
   author       = {{DuckDB Team}},
   title        = {PostGEESE? Introducing the DuckDB Spatial Extension},
@@ -152,6 +246,7 @@
 }
 
 % ---------------------------------------------------------------- datos y aplicaciones
+
 @misc{overturedocsduckdb,
   author       = {{Overture Maps Foundation}},
   title        = {Getting Data: DuckDB},
@@ -165,4 +260,163 @@
   year         = {2026},
   publisher    = {Zenodo},
   doi          = {10.5281/zenodo.20785400}
+}
+
+% ---------------------------------------------------------------- literatura verificada (almacenes columnares y ejecución)
+@inproceedings{abadi2008columnstores,
+  author    = {Abadi, Daniel J. and Madden, Samuel R. and Hachem, Nabil},
+  title     = {Column-Stores vs. Row-Stores: How Different Are They Really?},
+  booktitle = {Proceedings of the 2008 ACM SIGMOD International Conference on Management of Data},
+  pages     = {967--980},
+  publisher = {ACM},
+  year      = {2008},
+  doi       = {10.1145/1376616.1376712}
+}
+
+@article{kersten2018compiled,
+  author  = {Kersten, Timo and Leis, Viktor and Kemper, Alfons and Neumann, Thomas and Pavlo, Andrew and Boncz, Peter},
+  title   = {Everything You Always Wanted to Know About Compiled and Vectorized Queries But Were Afraid to Ask},
+  journal = {Proceedings of the VLDB Endowment},
+  volume  = {11},
+  number  = {13},
+  pages   = {2209--2222},
+  year    = {2018},
+  doi     = {10.14778/3275366.3275370}
+}
+
+@article{idreos2012monetdb,
+  author  = {Idreos, Stratos and Groffen, Fabian and Nes, Niels and Manegold, Stefan and Mullender, Sjoerd and Kersten, Martin},
+  title   = {{MonetDB}: Two Decades of Research in Column-oriented Database Architectures},
+  journal = {IEEE Data Engineering Bulletin},
+  volume  = {35},
+  number  = {1},
+  pages   = {40--45},
+  year    = {2012}
+}
+
+@inproceedings{armbrust2021lakehouse,
+  author    = {Armbrust, Michael and Ghodsi, Ali and Xin, Reynold and Zaharia, Matei},
+  title     = {Lakehouse: A New Generation of Open Platforms that Unify Data Warehousing and Advanced Analytics},
+  booktitle = {11th Conference on Innovative Data Systems Research (CIDR 2021)},
+  address   = {Amsterdam, Países Bajos},
+  year      = {2021},
+  url       = {https://www.cidrdb.org/cidr2021/papers/cidr2021_paper17.pdf}
+}
+
+% ---------------------------------------------------------------- índices y curvas espaciales
+@inproceedings{beckmann1990rstar,
+  author    = {Beckmann, Norbert and Kriegel, Hans-Peter and Schneider, Ralf and Seeger, Bernhard},
+  title     = {The {R*}-tree: An Efficient and Robust Access Method for Points and Rectangles},
+  booktitle = {Proceedings of the 1990 ACM SIGMOD International Conference on Management of Data},
+  pages     = {322--331},
+  publisher = {ACM},
+  year      = {1990},
+  doi       = {10.1145/93605.98741}
+}
+
+@article{moon2001hilbert,
+  author  = {Moon, Bongki and Jagadish, H. V. and Faloutsos, Christos and Saltz, Joel H.},
+  title   = {Analysis of the Clustering Properties of the {H}ilbert Space-Filling Curve},
+  journal = {IEEE Transactions on Knowledge and Data Engineering},
+  volume  = {13},
+  number  = {1},
+  pages   = {124--141},
+  year    = {2001},
+  doi     = {10.1109/69.908985}
+}
+
+@article{egenhofer1991point,
+  author  = {Egenhofer, Max J. and Franzosa, Robert D.},
+  title   = {Point-Set Topological Spatial Relations},
+  journal = {International Journal of Geographical Information Systems},
+  volume  = {5},
+  number  = {2},
+  pages   = {161--174},
+  year    = {1991},
+  doi     = {10.1080/02693799108927841}
+}
+
+% ---------------------------------------------------------------- sistemas espaciales y estándares
+@inproceedings{stonebraker1986postgres,
+  author    = {Stonebraker, Michael and Rowe, Lawrence A.},
+  title     = {The Design of {POSTGRES}},
+  booktitle = {Proceedings of the 1986 ACM SIGMOD International Conference on Management of Data},
+  pages     = {340--355},
+  publisher = {ACM},
+  year      = {1986},
+  doi       = {10.1145/16894.16888}
+}
+
+@inproceedings{eldawy2015spatialhadoop,
+  author    = {Eldawy, Ahmed and Mokbel, Mohamed F.},
+  title     = {{SpatialHadoop}: A {MapReduce} Framework for Spatial Data},
+  booktitle = {2015 IEEE 31st International Conference on Data Engineering (ICDE)},
+  pages     = {1352--1363},
+  publisher = {IEEE},
+  year      = {2015},
+  doi       = {10.1109/ICDE.2015.7113382}
+}
+
+@inproceedings{yu2015geospark,
+  author    = {Yu, Jia and Wu, Jinxuan and Sarwat, Mohamed},
+  title     = {{GeoSpark}: A Cluster Computing Framework for Processing Large-Scale Spatial Data},
+  booktitle = {Proceedings of the 23rd SIGSPATIAL International Conference on Advances in Geographic Information Systems},
+  pages     = {70:1--70:4},
+  publisher = {ACM},
+  address   = {Bellevue, WA, EE. UU.},
+  year      = {2015}
+}
+
+@techreport{ogc2011sfa,
+  author      = {Herring, John R.},
+  title       = {{OpenGIS} Implementation Standard for Geographic Information: Simple Feature Access. Part 1: Common Architecture, version 1.2.1},
+  institution = {Open Geospatial Consortium},
+  number      = {OGC 06-103r4},
+  year        = {2011}
+}
+
+% ---------------------------------------------------------------- libros
+@book{shekhar2003spatial,
+  author    = {Shekhar, Shashi and Chawla, Sanjay},
+  title     = {Spatial Databases: A Tour},
+  publisher = {Prentice Hall},
+  address   = {Upper Saddle River, NJ},
+  year      = {2003},
+  isbn      = {978-0-13-017480-2}
+}
+
+@book{rigaux2002spatial,
+  author    = {Rigaux, Philippe and Scholl, Michel and Voisard, Agn{\`e}s},
+  title     = {Spatial Databases: With Application to {GIS}},
+  publisher = {Morgan Kaufmann},
+  address   = {San Francisco, CA},
+  year      = {2002},
+  isbn      = {1-55860-588-6}
+}
+
+@book{obe2021postgis,
+  author    = {Obe, Regina O. and Hsu, Leo S.},
+  title     = {{PostGIS} in Action},
+  edition   = {3},
+  publisher = {Manning},
+  address   = {Shelter Island, NY},
+  year      = {2021},
+  isbn      = {978-1-61729-669-7}
+}
+
+@book{kleppmann2017ddia,
+  author    = {Kleppmann, Martin},
+  title     = {Designing Data-Intensive Applications: The Big Ideas Behind Reliable, Scalable, and Maintainable Systems},
+  publisher = {O'Reilly Media},
+  address   = {Sebastopol, CA},
+  year      = {2017}
+}
+
+@book{rodriguez2026bde,
+  author    = {Rodr{\'i}guez-Avellaneda, Alexys H.},
+  title     = {Bases de datos espaciales},
+  publisher = {Universidad Nacional de Colombia},
+  year      = {2026},
+  note      = {Libro y repositorio del curso, 2026-2},
+  url       = {https://github.com/alexyshr/bde2026}
 }
