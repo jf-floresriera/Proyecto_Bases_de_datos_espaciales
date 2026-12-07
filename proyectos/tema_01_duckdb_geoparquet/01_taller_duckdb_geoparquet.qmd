@@ -1,357 +1,812 @@
 ---
-title: "Taller guiado: DuckDB espacial y GeoParquet frente a PostGIS"
-subtitle: "Tema 01 · Bloque 2 (60 minutos, live coding)"
+title: "Taller 01: DuckDB espacial y GeoParquet"
+subtitle: "Del lago de datos en la nube a la base relacional: mismo SQL, dos arquitecturas"
 author: "Jesús Enrique Flores Riera"
-lang: es
-engine: knitr
-execute:
-  eval: false
-  echo: true
 format:
   html:
     toc: true
     number-sections: true
-    code-copy: true
+    code-fold: show
+    embed-resources: true
+    fig-cap-location: bottom
+    tbl-cap-location: top
+execute:
+  eval: false
 bibliography: references.bib
+jupyter: python3
+lang: es
 ---
 
-## Propósito del taller
+## Propósito y resultados de aprendizaje
 
-Al terminar los 60 minutos, cada asistente habrá ejecutado en su equipo local el mismo filtro espacial y el mismo cruce espacial en PostgreSQL/PostGIS y en DuckDB sobre GeoParquet, habrá leído datos abiertos directamente desde almacenamiento en la nube y habrá observado con sus propios planes de ejecución por qué el empuje de predicados funciona (o no) según el orden físico de los datos.
+Este laboratorio guiado (Bloque 2, 60 minutos) lleva a la cohorte por el ciclo completo de un dato espacial nativo de nube: se consulta en Amazon S3 sin descargarlo, se ingiere en PostGIS y se analiza con los dos motores bajo un mismo protocolo de medición. Al terminar, cada participante habrá:
 
-Todas las instrucciones se ejecutan en la terminal integrada de Visual Studio Code, desde la raíz del repositorio.
+1. Consultado GeoParquet remoto con DuckDB y comprobado el empuje de predicados (*predicate pushdown*) sobre la columna `bbox` [@geoparquet2024spec].
+2. Escrito un GeoParquet ordenado por la curva de Hilbert y verificado sus metadatos `geo`.
+3. Ejecutado una ingesta masiva en PostGIS con `COPY` y construido el índice GiST [@hellerstein1995gist].
+4. Comparado el mismo SQL espacial en ambos motores con calentamiento, repeticiones y verificación de resultados.
+5. Consultado PostGIS desde DuckDB (`ATTACH`) para combinar la cartografía oficial del curso con datos abiertos.
 
-## Preparación previa (antes de la sesión)
+## Agenda del laboratorio
 
-La descarga de datos y la construcción de imágenes toman varios minutos, por lo que se realizan antes del taller.
+| Momento | Tiempo | Actividad | Concepto de la exposición |
+|:-:|:-:|:--|:--|
+| 0 | 0–5 min | Verificación del entorno | Reproducibilidad |
+| A | 5–20 min | GeoParquet en la nube | Datos nativos de nube, *pushdown* |
+| B | 20–32 min | Ingesta en PostGIS | Sistema de registro, índice GiST |
+| C | 32–47 min | Mismo SQL, dos motores | Protocolo de medición |
+| D | 47–55 min | PostGIS registra, DuckDB analiza | Arquitectura complementaria |
+| E | 55–60 min | Hoja de resultados y cierre | Discusión |
 
-```{bash}
-#| label: setup-clonar-y-construir
-git clone <URL-del-repositorio> tema01
-cd tema01
-cp .env.example .env
-docker compose build
-docker compose up -d
-```
+: Distribución del tiempo del laboratorio {#tbl-agenda-taller}
 
-```{bash}
-#| label: setup-preparar-datos
-# Opción A: edificaciones de Overture Maps para Bogotá (requiere red)
-docker compose exec lab python scripts/01_preparar_datos.py
+## Metodología de trabajo en el aula
 
-# Opción B (aula sin red): dos millones de polígonos sintéticos con semilla fija
-docker compose exec lab python scripts/01_preparar_datos.py --fuente sintetico --n 2000000
+El taller reproduce a escala reducida el diseño experimental del informe (@tbl-protocolo-taller). Cada consulta se ejecuta primero una vez para calentar la caché y luego cinco veces; se registra la mediana. Antes de comparar tiempos se verifica que ambos motores devuelven el mismo resultado: una comparación de rendimiento entre consultas que no son equivalentes no tiene validez [@raasveldt2018fair].
 
-# Carga de los mismos registros en PostGIS (índices GiST y B-Tree incluidos)
-docker compose exec lab python scripts/02_cargar_postgis.py
-```
+| Principio | Cómo se aplica en el taller |
+|:--|:--|
+| Mismos datos | Ambos motores leen los mismos 117 895 edificios de la zona de estudio |
+| Misma pregunta | El SQL espacial es equivalente; se verifica que los conteos coincidan |
+| Misma máquina | Todo corre en el entorno contenerizado del curso |
+| Calentamiento y repetición | 1 ejecución descartada y 5 medidas; se reporta la mediana |
+| Evidencia del plan | `EXPLAIN ANALYZE` en ambos motores para explicar la diferencia |
 
-::: {.callout-tip}
-## Punto de control
+: Protocolo de medición aplicado en el taller {#tbl-protocolo-taller}
 
-La salida de ambos scripts debe terminar con líneas `[audit]`. El número de filas reportado para `edificios.parquet` y para `t01.edificios` debe ser idéntico.
+El equipo expositor conduce cada momento con *live coding*; la cohorte ejecuta las mismas celdas y registra sus resultados en la hoja de la @sec-hoja-resultados.
+
+### Cómo leer este documento
+
+Cada momento cierra con tres bloques fijos:
+
+* **Resultado esperado.** Lo que debe aparecer en pantalla al ejecutar las celdas. Se rotula su origen: *medido* (salida real de DuckDB 1.4.4 sobre el archivo del Plan B, obtenida al preparar este taller), *referencia del equipo* (valor medido por el equipo en el estudio completo de 2,28 M de edificios, que se muestra para dar el orden de magnitud) o *completo con su equipo* (depende de la máquina y de la red de cada participante; no se inventa).
+* **Preguntas reflexivas.** Para el diálogo con la cohorte, con una respuesta orientadora.
+* **Figura de apoyo.** Cuando existe, la gráfica del informe que resume el mismo fenómeno.
+
+Las tablas de salida de DuckDB se reproducen sin su fila de tipos de datos (`varchar`, `int64`) para que quepan en pantalla.
+
+::: {.callout-note}
+## Desde dónde se ejecuta
+
+Todas las rutas relativas (`datos_taller/...`) parten de la carpeta `proyectos/tema_01_duckdb_geoparquet/` del repositorio, que es la que contiene `datos_taller/` y `resultados/`. En Jupyter Lab se abre el cuaderno en esa carpeta; en la terminal integrada de Visual Studio Code se ejecuta `cd proyectos/tema_01_duckdb_geoparquet` antes de lanzar Python.
 :::
 
-## Paso 1: verificación del entorno (minutos 0 a 10)
+## Momento 0: verificación del entorno
 
-```{bash}
-#| label: docker-estado-contenedores
+Se trabaja en el entorno contenerizado del curso descrito en el capítulo de despliegue Docker: el servicio `analisis-geo` (Jupyter Lab o la terminal integrada de Visual Studio Code) y el servicio `db-postgis` con la base `sig_db_unal`. Desde la terminal integrada de Visual Studio Code, en la carpeta del repositorio:
+
+```bash
+docker compose up -d
 docker compose ps
 ```
 
-Ambos servicios (`db-postgis` y `lab`) deben aparecer en estado `running`, y `db-postgis` además como `healthy`.
-
-```{bash}
-#| label: docker-versiones
-docker compose exec db-postgis psql -U bde -d bde_t01 -c "SELECT postgis_full_version();"
-docker compose exec lab python -c "import duckdb; print(duckdb.__version__)"
-```
-
-Se abre una sesión interactiva de Python dentro del laboratorio; el resto del taller se ejecuta en ella, salvo los bloques SQL de PostGIS.
-
-```{bash}
-#| label: docker-sesion-python
-docker compose exec lab python
-```
+Ambos servicios deben figurar en estado `running`. Las celdas siguientes se ejecutan en Python dentro del contenedor `analisis-geo` (por ejemplo, desde Jupyter Lab en `http://localhost:8889`).
 
 ```{python}
-#| label: setup-conexion-duckdb
-import sys, time
-sys.path.insert(0, "scripts")
-from comun import conectar_duckdb, EDIFICIOS, EDIFICIOS_SIN_ORDEN, GRILLA
+#| label: setup-verificar-entorno
+#| echo: true
 
-con = conectar_duckdb(memoria="2GB", hilos=4)
-con.sql("SELECT current_setting('memory_limit') AS memoria, current_setting('threads') AS hilos").show()
+import os
+import statistics
+import time
+
+import duckdb
+import psycopg2
+
+# Credenciales pedagógicas del curso; en producción se leen de variables de entorno
+os.environ.setdefault("PGHOST", "db-postgis")
+os.environ.setdefault("PGPORT", "5432")
+os.environ.setdefault("PGUSER", "profe_unal")
+os.environ.setdefault("PGPASSWORD", "geomatica2025")
+os.environ.setdefault("PGDATABASE", "sig_db_unal")
+
+print("DuckDB", duckdb.__version__)
+
+pg = psycopg2.connect("")  # libpq toma los parámetros de las variables PG*
+pg.autocommit = True
+cur = pg.cursor()
+cur.execute("SELECT postgis_lib_version(), current_database()")
+print("PostGIS", cur.fetchone())
 ```
 
-Obsérvese que no hay servidor ni cadena de conexión: el motor vive dentro del proceso de Python.
-
-## Paso 2: consulta directa a datos en la nube (minutos 10 a 20)
-
-DuckDB consulta los archivos GeoParquet de Overture Maps en S3 sin ingestión previa. Solo se transfieren los grupos de filas cuyo `bbox` interseca el área pedida: la Ciudad Universitaria de la Universidad Nacional.
+La imagen del curso trae DuckDB preinstalado. Si la versión es anterior a 1.1, se actualiza con `pip install duckdb==1.4.4` y se reinicia el núcleo de Python.
 
 ```{python}
-#| label: setup-overture-release
-con.execute("SET s3_region = 'us-west-2'")
-release = con.execute(
-    "SELECT latest FROM read_json_auto('https://stac.overturemaps.org/catalog.json')"
-).fetchone()[0]
-ruta = f"s3://overturemaps-us-west-2/release/{release}/theme=buildings/type=building/*.parquet"
-release
-```
+#| label: setup-duckdb-extensiones
+#| echo: true
 
-```{python}
-#| label: query-overture-campus
-t0 = time.perf_counter()
-campus = con.sql(f"""
-    SELECT id, names.primary AS nombre, height AS altura, geometry AS geom
-    FROM read_parquet('{ruta}', hive_partitioning = true)
-    WHERE bbox.xmin <= -74.075 AND bbox.xmax >= -74.090
-      AND bbox.ymin <=   4.645 AND bbox.ymax >=   4.630
+con = duckdb.connect()  # base en memoria: sin servidor, dentro del proceso de Python
+con.sql("""
+INSTALL spatial;  LOAD spatial;
+INSTALL httpfs;   LOAD httpfs;
+INSTALL postgres; LOAD postgres;
+SET s3_region = 'us-west-2';
+SET threads = 4;
 """)
-print(campus.aggregate("count(*)").fetchone()[0], "edificaciones en", round(time.perf_counter() - t0, 1), "s")
-campus.limit(5).show()
+os.makedirs("datos_taller", exist_ok=True)
+
+
+def medir(funcion, reps=5):
+    """Ejecuta una vez para calentar y devuelve la mediana de `reps` ejecuciones (segundos)."""
+    funcion()
+    tiempos = []
+    for _ in range(reps):
+        t0 = time.perf_counter()
+        funcion()
+        tiempos.append(time.perf_counter() - t0)
+    return statistics.median(tiempos)
 ```
 
-::: {.callout-note}
-## Para discutir
+`INSTALL` descarga cada extensión una sola vez; si la red del aula falla en este punto, se continúa con el plan B de la @sec-plan-b.
 
-El conjunto global de edificaciones de Overture ocupa cientos de GB y aun así la consulta tarda segundos. La razón está en el Paso 3.
+::: {.callout-important appearance="simple"}
+## Resultado esperado del momento 0
+
+Salida de la celda `setup-verificar-entorno` (versión de DuckDB *medida*; versión de PostGIS *completo con su equipo*, porque depende de la imagen del curso):
+
+```text
+DuckDB 1.4.4
+PostGIS ('3.x.y ...', 'sig_db_unal')
+```
+
+`docker compose ps` debe listar `analisis-geo` y `db-postgis` en estado `running`. La celda `setup-duckdb-extensiones` no imprime nada: si termina sin error, `spatial`, `httpfs` y `postgres` quedaron cargadas.
 :::
-
-## Paso 3: anatomía del archivo GeoParquet (minutos 20 a 30)
-
-```{python}
-#| label: audit-esquema-parquet
-con.sql(f"SELECT name, type, logical_type FROM parquet_schema('{EDIFICIOS}')").show()
-```
-
-```{python}
-#| label: audit-metadatos-geo
-con.sql(f"""
-    SELECT decode(value) AS geo
-    FROM parquet_kv_metadata('{EDIFICIOS}')
-    WHERE decode(key) = 'geo'
-""").show(max_width=200)
-```
-
-La clave `geo` declara la versión de GeoParquet, la columna primaria, la codificación WKB y el sistema de referencia. Si aparece vacía, el archivo es Parquet común: este fue uno de los aprendizajes del antecedente de la tesis.
-
-```{python}
-#| label: audit-estadisticas-grupos
-# Rango de bbox.xmin en los primeros grupos de filas del archivo ordenado y del desordenado
-for archivo in (EDIFICIOS, EDIFICIOS_SIN_ORDEN):
-    print(archivo.name)
-    con.sql(f"""
-        SELECT row_group_id, row_group_num_rows,
-               stats_min_value AS xmin_min, stats_max_value AS xmin_max
-        FROM parquet_metadata('{archivo}')
-        WHERE path_in_schema LIKE '%xmin%'
-        ORDER BY row_group_id
-        LIMIT 5
-    """).show()
-```
-
-En el archivo ordenado por curva de Hilbert cada grupo de filas cubre un rango angosto de longitudes; en el desordenado cada grupo cubre prácticamente toda la ciudad. Esta diferencia decide si el empuje de predicados puede descartar grupos.
-
-## Paso 4: línea base en PostGIS (minutos 30 a 40)
-
-En una segunda terminal se abre `psql` contra el contenedor.
-
-```{bash}
-#| label: docker-psql
-docker compose exec db-postgis psql -U bde -d bde_t01
-```
-
-```{sql}
---| label: query-pg-ventana-gist
-EXPLAIN (ANALYZE, BUFFERS)
-SELECT count(*)
-FROM t01.edificios
-WHERE geom && ST_MakeEnvelope(-74.11, 4.62, -74.05, 4.68, 4326)
-  AND ST_Intersects(geom, ST_MakeEnvelope(-74.11, 4.62, -74.05, 4.68, 4326));
-```
-
-Se identifican en el plan el nodo `Bitmap Index Scan` sobre `edificios_geom_gist`, el tiempo de ejecución y los bloques `shared hit` (en caché) frente a `read` (desde disco).
-
-```{sql}
---| label: query-pg-ventana-secuencial
-SET enable_indexscan = off;
-SET enable_bitmapscan = off;
-
-EXPLAIN (ANALYZE, BUFFERS)
-SELECT count(*)
-FROM t01.edificios
-WHERE geom && ST_MakeEnvelope(-74.11, 4.62, -74.05, 4.68, 4326)
-  AND ST_Intersects(geom, ST_MakeEnvelope(-74.11, 4.62, -74.05, 4.68, 4326));
-
-RESET enable_indexscan;
-RESET enable_bitmapscan;
-```
-
-La misma ventana sobre la copia ordenada por la curva de Hilbert con índice BRIN (semana 8). El plan muestra `Bitmap Index Scan` sobre `edificios_brin_geom` y la línea `Rows Removed by Index Recheck`: el BRIN descarta rangos de páginas completos, igual que Parquet descarta grupos de filas.
-
-```{sql}
---| label: query-pg-ventana-brin
-EXPLAIN (ANALYZE, BUFFERS)
-SELECT count(*)
-FROM t01.edificios_brin
-WHERE geom && ST_MakeEnvelope(-74.11, 4.62, -74.05, 4.68, 4326)
-  AND ST_Intersects(geom, ST_MakeEnvelope(-74.11, 4.62, -74.05, 4.68, 4326));
-```
-
-```{sql}
---| label: audit-pg-tamano
-SELECT pg_size_pretty(pg_relation_size('t01.edificios'))           AS tabla,
-       pg_size_pretty(pg_relation_size('t01.edificios_geom_gist')) AS indice_gist,
-       pg_size_pretty(pg_relation_size('t01.edificios_brin_geom')) AS indice_brin,
-       pg_size_pretty(pg_total_relation_size('t01.edificios'))     AS total;
-```
-
-```{sql}
---| label: audit-pg-epsg-9377
--- MAGNA-SIRGAS / Origen Nacional registrado por sql/01_epsg_9377.sql (semana 3)
-SELECT srid, auth_name, proj4text FROM spatial_ref_sys WHERE srid = 9377;
-
-SELECT clase, round(sum(ST_Area(ST_Transform(geom, 9377))) / 10000) AS hectareas
-FROM t01.edificios
-GROUP BY clase
-ORDER BY hectareas DESC;
-```
-
-```{bash}
-#| label: audit-tamano-geoparquet
-ls -lh datos/*.parquet
-```
-
-Se compara el tamaño en disco de la tabla más sus índices con el del archivo GeoParquet comprimido con ZSTD.
-
-## Paso 5: empuje de predicados en DuckDB (minutos 40 a 50)
-
-De vuelta en la sesión de Python se ejecuta la misma ventana de cuatro formas.
-
-```{python}
-#| label: query-ddb-ventana-variantes
-VENTANA = "ST_MakeEnvelope(-74.11, 4.62, -74.05, 4.68)"
-FILTRO_BBOX = ("bbox.xmin <= -74.05 AND bbox.xmax >= -74.11 AND "
-               "bbox.ymin <= 4.68 AND bbox.ymax >= 4.62 AND ")
-
-def ventana(archivo, con_bbox):
-    sql = (f"SELECT count(*) FROM read_parquet('{archivo}') "
-           f"WHERE {FILTRO_BBOX if con_bbox else ''}ST_Intersects(geom, {VENTANA})")
-    t0 = time.perf_counter()
-    n = con.execute(sql).fetchone()[0]
-    return n, round(time.perf_counter() - t0, 3)
-
-for archivo in (EDIFICIOS, EDIFICIOS_SIN_ORDEN):
-    for con_bbox in (True, False):
-        print(f"{archivo.name:28} bbox={con_bbox!s:5}", ventana(archivo, con_bbox))
-```
-
-```{python}
-#| label: query-ddb-explain-analyze
-print(con.sql(f"""
-    EXPLAIN ANALYZE
-    SELECT count(*) FROM read_parquet('{EDIFICIOS}')
-    WHERE {FILTRO_BBOX}ST_Intersects(geom, {VENTANA})
-""").fetchall()[0][1])
-```
 
 ::: {.callout-tip}
-## Punto de control
+## Preguntas reflexivas del momento 0
 
-Los cuatro conteos deben ser iguales entre sí y al conteo de PostGIS del Paso 4. En el plan de DuckDB, el operador `TABLE_SCAN` (lectura de Parquet) muestra los filtros empujados y cuántas filas salieron del lector.
+1. ¿Por qué `duckdb.connect()` no necesita host, puerto ni contraseña, y `psycopg2.connect("")` sí? *Respuesta orientadora:* DuckDB corre dentro del proceso de Python (arquitectura *in-process*); PostgreSQL es un servidor aparte al que se llega por una conexión TCP autenticada.
+2. ¿Qué se gana con fijar la versión de DuckDB y de Overture? *Respuesta orientadora:* reproducibilidad: sin versiones fijas, dos ejecuciones del mismo código pueden dar conteos o planes distintos.
 :::
 
-## Paso 6: cruce espacial, memoria y exportación (minutos 50 a 60)
+## Momento A: GeoParquet en la nube
+
+### Versión fija de Overture Maps
+
+Overture Maps publica el mapa abierto del planeta como GeoParquet en Amazon S3 y libera una versión nueva cada mes [@overture2026buildings]. Para que los resultados del aula sean comparables con los del informe, se fija la versión.
 
 ```{python}
-#| label: query-ddb-cruce-grilla
-CRUCE = f"""
-    SELECT g.celda_id, any_value(g.geom) AS geom, count(*) AS n_edificios
-    FROM read_parquet('{GRILLA}') g
-    JOIN read_parquet('{EDIFICIOS}') e ON ST_Intersects(g.geom, e.geom)
-    GROUP BY g.celda_id
-"""
-print(con.sql(f"EXPLAIN {CRUCE}").fetchall()[0][1])  # buscar el operador SPATIAL_JOIN
+#| label: setup-version-overture
+#| echo: true
 
-for memoria in ("2GB", "256MB"):
-    con.execute(f"SET memory_limit = '{memoria}'")
-    t0 = time.perf_counter()
-    try:
-        filas = con.execute(f"SELECT count(*) FROM ({CRUCE})").fetchone()[0]
-        print(memoria, filas, "celdas", round(time.perf_counter() - t0, 2), "s")
-    except Exception as error:
-        print(memoria, "ERROR:", error)
-con.execute("SET memory_limit = '2GB'")
+VERSION = "2026-11-18.0"
+BASE = f"s3://overturemaps-us-west-2/release/{VERSION}"
+EDIFICIOS_S3 = f"{BASE}/theme=buildings/type=building/*.parquet"
+
+# Zona de estudio del taller (EPSG:4326): Teusaquillo, Chapinero y alrededores
+ZONA = dict(xmin=-74.10, ymin=4.60, xmax=-74.05, ymax=4.67)
 ```
 
-La misma consulta en PostGIS, para comparar el plan:
+### Lectura remota con filtro por `bbox`
 
-```{sql}
---| label: query-pg-cruce-grilla
-EXPLAIN (ANALYZE, BUFFERS)
-SELECT g.celda_id, count(*) AS n_edificios
-FROM t01.grilla g
-JOIN t01.edificios e ON ST_Intersects(g.geom, e.geom)
-GROUP BY g.celda_id;
-```
-
-Finalmente se exporta la densidad por celda como GeoParquet y se corrige la práctica insegura del antecedente: los valores provenientes del usuario se pasan como **parámetros** (`?`) y no concatenados en el texto SQL.
+Cada edificio trae una columna `bbox` con su rectángulo envolvente. El pie de cada archivo guarda el mínimo y el máximo de esa columna por grupo de filas; DuckDB los compara con la zona y no descarga los grupos que no la pueden tocar. Los valores de la zona se pasan como **parámetros** (`?`) y no pegados en el texto del SQL, la práctica que evita la inyección de SQL.
 
 ```{python}
-#| label: export-densidad-geoparquet
-minimo = 10  # en una API, este valor vendría de la petición del usuario
-con.execute(
-    f"CREATE OR REPLACE TEMP TABLE densidad AS SELECT * FROM ({CRUCE}) WHERE n_edificios >= ?",
-    [minimo],
-)
-con.execute("COPY densidad TO 'resultados/densidad_celdas.parquet' (FORMAT PARQUET)")
-con.sql("SELECT count(*) FROM read_parquet('resultados/densidad_celdas.parquet')").show()
+#| label: dml-descargar-zona
+#| echo: true
+
+t0 = time.perf_counter()
+con.execute(f"""
+CREATE OR REPLACE TABLE edificios_zona AS
+SELECT id, names.primary AS nombre, class AS clase, height, geometry, bbox
+FROM read_parquet('{EDIFICIOS_S3}', hive_partitioning = 1)
+WHERE bbox.xmin > ? AND bbox.xmax < ?
+  AND bbox.ymin > ? AND bbox.ymax < ?
+""", [ZONA["xmin"], ZONA["xmax"], ZONA["ymin"], ZONA["ymax"]])
+print(f"{time.perf_counter() - t0:.0f} s")
+con.sql("SELECT count(*) AS edificios FROM edificios_zona").show()
 ```
 
+Se esperan **117 895 edificios** con la versión fijada. La celda tarda entre uno y tres minutos según la red: DuckDB lee los pies de cientos de archivos del planeta, pero descarga solo los grupos de filas de la zona.
+
+::: {.callout-important appearance="simple"}
+## Resultado esperado de la descarga
+
+El conteo es el mismo con S3 que con el archivo del Plan B (*medido* sobre `datos_taller/edificios_zona_plan_b.parquet`); el tiempo de descarga es *referencia del equipo*:
+
+```text
+┌───────────┐
+│ edificios │
+│   int64   │
+├───────────┤
+│    117895 │
+└───────────┘
+```
+
+Tiempo de la celda: de 1 a 3 minutos (*referencia del equipo*; el suyo dependerá de la red).
+:::
+
+::: {.callout-note}
+## Pregunta para la cohorte
+
+¿Por qué el filtro se escribe sobre `bbox` y no con `ST_Intersects(geometry, <zona>)`? La función espacial necesita decodificar cada geometría del planeta; la comparación numérica sobre `bbox` se resuelve con las estadísticas del pie, sin abrir los datos.
+:::
+
+### Área construida en MAGNA-SIRGAS
+
+Las coordenadas están en grados (EPSG:4326). Para medir área se transforman al sistema oficial de Colombia, en metros (EPSG:9377).
+
 ```{python}
-#| label: audit-densidad-geo
+#| label: query-area-construida
+#| echo: true
+
 con.sql("""
-    SELECT decode(value) FROM parquet_kv_metadata('resultados/densidad_celdas.parquet')
-    WHERE decode(key) = 'geo'
-""").show(max_width=200)
+SELECT count(*) AS edificios,
+       round(sum(ST_Area(ST_Transform(geometry, 'EPSG:4326', 'EPSG:9377',
+                                      always_xy := true))) / 10000, 1) AS area_ha
+FROM edificios_zona
+""").show()
 ```
 
-El archivo `resultados/densidad_celdas.parquet` se abre directamente en QGIS (arrastrar y soltar) o en GeoLibre (*Add Data → GeoParquet Layer*) sin servidor intermedio [@wu2026geolibre].
+`always_xy := true` asegura el orden longitud, latitud. Con la versión fijada se esperan unas 1331 ha construidas.
 
-## Guía del debate con respuestas orientadoras
+::: {.callout-important appearance="simple"}
+## Resultado esperado del área construida (*medido*)
 
-| Pregunta | Respuesta orientadora | Cómo comprobarla con los datos propios |
-|:--|:--|:--|
-| ¿La ganancia viene del formato columnar o de eliminar el socket? | De ambos, y se pueden separar. En una consulta que devuelve una sola fila (`count(*)`) casi toda la ventaja proviene del formato columnar, el paralelismo y la ejecución vectorizada; cuando el resultado tiene millones de filas, la transferencia por el socket pesa mucho más [@raasveldt2017hostage]. | Restar `pg_exec_ms` (tiempo dentro del servidor según `EXPLAIN ANALYZE`) de la latencia `t_s` medida en el cliente; descontar en DuckDB la línea base E0. |
-| ¿Es justa la comparación si PostGIS tiene la caché caliente? | Solo si se declara el estado de caché. PostgreSQL conserva páginas en `shared_buffers` entre repeticiones, mientras que cada subproceso DuckDB arranca vacío; ambos aprovechan la caché del sistema operativo. | Medir en frío (reiniciar contenedores antes de la primera ejecución) y en caliente (mediana tras el calentamiento); revisar `shared_read` frente a `shared_hit` y `read_mb` frente a `rchar_mb`. |
-| ¿Qué pasa si los datos se editan a diario? | Parquet es inmutable: modificar un registro implica reescribir el archivo o la partición, y DuckDB admite un solo proceso escritor [@duckdbconcurrency]. La edición se mantiene en PostGIS y se exportan instantáneas periódicas particionadas por fecha o zona. | Cronometrar la reexportación completa con `01_preparar_datos.py` frente a una actualización puntual (`UPDATE`) en PostGIS. |
-| ¿Cómo encaja GeoParquet en una geodatabase corporativa? | Como capa analítica y de distribución, no como reemplazo: dominios, subtipos, reglas de atributos, topología y versionamiento permanecen en la geodatabase; GeoParquet sirve para análisis masivo, tableros y publicación de datos abiertos. | Exportar una capa de la geodatabase con GDAL (`ogr2ogr -f Parquet`) y consultarla con DuckDB sin cargar el servidor de producción. |
+```text
+┌───────────┬─────────┐
+│ edificios │ area_ha │
+│   int64   │ double  │
+├───────────┼─────────┤
+│    117895 │  1331.3 │
+└───────────┴─────────┘
+```
+:::
 
-: Respuestas orientadoras para el bloque de debate {#tbl-debate-respuestas}
+### Escritura de un GeoParquet ordenado por la curva de Hilbert
 
-## Cierre y trabajo autónomo
+El empuje de predicados solo funciona si cada grupo de filas cubre una zona compacta. Ordenar por la curva de Hilbert deja juntos en el archivo los edificios que están juntos en el mapa [@hilbert1891; @kamel1994hilbert].
 
-El benchmark completo (cinco repeticiones por variante) toma más tiempo que la sesión y se ejecuta fuera del aula:
+```{python}
+#| label: export-geoparquet-hilbert
+#| echo: true
 
-```{bash}
-#| label: setup-benchmark-completo
-# Terminal 1 (sistema anfitrión): monitoreo de CPU y RAM de ambos contenedores
-bash scripts/monitor_docker.sh resultados/docker_stats.csv
+con.execute("""
+COPY (
+    SELECT * FROM edificios_zona
+    ORDER BY ST_Hilbert(geometry, ST_Extent(ST_MakeEnvelope(?, ?, ?, ?)))
+) TO 'datos_taller/edificios_zona.parquet'
+  (FORMAT PARQUET, ROW_GROUP_SIZE 10000, COMPRESSION zstd)
+""", [ZONA["xmin"], ZONA["ymin"], ZONA["xmax"], ZONA["ymax"]])
 
-# Terminal 2: experimentos E0 a E3 y figuras
-docker compose exec lab python scripts/03_benchmark.py --reps 5
-docker compose exec lab python scripts/04_graficas.py
+con.sql("""
+SELECT decode(key) AS clave, left(decode(value), 120) AS valor
+FROM parquet_kv_metadata('datos_taller/edificios_zona.parquet')
+WHERE decode(key) = 'geo'
+""").show()
 ```
 
-```{bash}
-#| label: docker-limpieza
-docker compose down        # detiene los servicios y conserva el volumen
-docker compose down -v     # además borra la base de datos (solo si se desea reiniciar)
+Si aparece la clave `geo`, el archivo es un GeoParquet válido: declara la columna de geometría, su tipo y su sistema de referencia.
+
+```{python}
+#| label: audit-grupos-de-filas
+#| echo: true
+
+con.sql("""
+SELECT row_group_id, row_group_num_rows,
+       round(stats_min::DOUBLE, 4) AS xmin_grupo, round(stats_max::DOUBLE, 4) AS xmax_grupo
+FROM parquet_metadata('datos_taller/edificios_zona.parquet')
+WHERE path_in_schema = 'bbox, xmin'
+ORDER BY row_group_id
+""").show()
 ```
 
-## Referencias
+Cada fila es un grupo con su rango de `bbox.xmin`. Gracias al orden de Hilbert los rangos son estrechos y distintos entre grupos; en un archivo desordenado todos cubrirían la zona completa.
+
+::: {.callout-important appearance="simple"}
+## Resultado esperado de la escritura ordenada (*medido*)
+
+Metadatos `geo` (el valor se recorta a 120 caracteres):
+
+```text
+┌─────────┬──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐
+│  clave  │                                                          valor                                                           │
+│ varchar │                                                         varchar                                                          │
+├─────────┼──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┤
+│ geo     │ {"version":"1.0.0","primary_column":"geometry","columns":{"geometry":{"encoding":"WKB","geometry_types":["Polygon","Mult │
+└─────────┴──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+```
+
+Grupos de filas del archivo ordenado por Hilbert (12 grupos; `ROW_GROUP_SIZE 10000` se materializa en grupos de 10 240 filas porque DuckDB trabaja en bloques que son múltiplos de 2048):
+
+```text
+┌──────────────┬────────────────────┬────────────┬────────────┐
+│ row_group_id │ row_group_num_rows │ xmin_grupo │ xmax_grupo │
+├──────────────┼────────────────────┼────────────┼────────────┤
+│            0 │              10240 │      -74.1 │   -74.0875 │
+│            1 │              10240 │   -74.0891 │    -74.075 │
+│            2 │              10240 │   -74.0938 │    -74.075 │
+│            3 │              10240 │      -74.1 │   -74.0875 │
+│            4 │              10240 │   -74.0936 │    -74.075 │
+│            5 │              10240 │   -74.0877 │   -74.0625 │
+│            6 │              10240 │   -74.0751 │   -74.0625 │
+│            7 │              10240 │   -74.0757 │   -74.0641 │
+│            8 │              10240 │   -74.0688 │   -74.0501 │
+│            9 │              10240 │   -74.0629 │   -74.0501 │
+│           10 │              10240 │   -74.0751 │   -74.0563 │
+│           11 │               5255 │   -74.0759 │   -74.0516 │
+└──────────────┴────────────────────┴────────────┴────────────┘
+```
+
+Tamaño del archivo: **11,3 MB** (la referencia del equipo anuncia ≈ 12 MB).
+
+Control con el mismo contenido en orden pseudoaleatorio (`ORDER BY hash(id)`, *medido*): todos los grupos cubren casi el mismo rango, de `-74.1` a `-74.0501`, y el archivo pesa **15,9 MB**. El orden espacial reduce el tamaño un 29 % y es lo que hace útil el filtro sobre `bbox`.
+:::
+
+![Espacio en disco de los 2,28 M de edificios del estudio completo según la forma de almacenamiento (*referencia del equipo*). El mismo efecto del control del taller: el orden de Hilbert mejora la compresión.](resultados/figuras/almacenamiento.png){#fig-taller-almacenamiento fig-alt="Barras con el tamaño en MB: GeoParquet ordenado 189, desordenado 293, base DuckDB con R-tree 425 y PostGIS con índices 806."}
+
+::: {.callout-tip}
+## Preguntas reflexivas del momento A
+
+1. Si todos los grupos de filas de un archivo cubren toda la zona, ¿cuántos grupos descarta el filtro `bbox`? *Respuesta orientadora:* ninguno; el empuje de predicados existe pero no encuentra qué descartar. Por eso se ordena por Hilbert antes de escribir.
+2. ¿Por qué el archivo ordenado también pesa menos? *Respuesta orientadora:* los vecinos en el mapa tienen coordenadas parecidas; los valores parecidos quedan contiguos en cada columna y la compresión (ZSTD, diccionarios) los codifica mejor.
+3. ¿Qué cambia si la zona del taller fuera todo el país? *Respuesta orientadora:* el mismo filtro leería más grupos; la ventaja relativa depende de qué fracción del archivo toca la ventana, no del tamaño total.
+:::
+
+## Momento B: ingesta en PostGIS
+
+PostGIS es el sistema de registro: datos que se editan, con integridad, permisos y concurrencia. Para consultarlos allí primero hay que cargarlos. Se crea un esquema propio del taller para no tocar `base750` ni `divpol`.
+
+```{python}
+#| label: ddl-esquema-tema01
+#| echo: true
+
+cur.execute("""
+CREATE SCHEMA IF NOT EXISTS tema01;
+DROP TABLE IF EXISTS tema01.edificios;
+CREATE TABLE tema01.edificios (
+    id      text PRIMARY KEY,
+    nombre  text,
+    clase   text,
+    height  double precision,
+    geom    geometry(Geometry, 4326) NOT NULL
+);
+""")
+
+# La versión de PROJ del contenedor de PostGIS puede ser anterior a EPSG:9377
+# (MAGNA-SIRGAS / Origen Nacional). Se registra una sola vez si falta.
+cur.execute("""
+INSERT INTO spatial_ref_sys (srid, auth_name, auth_srid, proj4text)
+VALUES (9377, 'EPSG', 9377,
+        '+proj=tmerc +lat_0=4 +lon_0=-73 +k=0.9992 +x_0=5000000 +y_0=2000000 '
+        '+ellps=GRS80 +towgs84=0,0,0,0,0,0,0 +units=m +no_defs')
+ON CONFLICT (srid) DO NOTHING;
+""")
+```
+
+La carga masiva usa `COPY`, el mecanismo de ingesta más rápido de PostgreSQL: DuckDB escribe un CSV con la geometría en WKB hexadecimal y PostGIS lo interpreta al recibirlo. La columna declarada con SRID 4326 asigna el sistema de referencia.
+
+```{python}
+#| label: dml-copy-postgis
+#| echo: true
+
+con.sql("""
+COPY (SELECT id, nombre, clase, height, ST_AsHEXWKB(geometry) AS geom
+      FROM 'datos_taller/edificios_zona.parquet')
+TO 'datos_taller/edificios_zona.csv' (HEADER)
+""")
+
+t0 = time.perf_counter()
+with open("datos_taller/edificios_zona.csv") as f:
+    cur.copy_expert("COPY tema01.edificios FROM STDIN WITH (FORMAT csv, HEADER true)", f)
+t_copy = time.perf_counter() - t0
+
+t0 = time.perf_counter()
+cur.execute("CREATE INDEX edificios_geom_gist ON tema01.edificios USING gist (geom)")
+cur.execute("VACUUM ANALYZE tema01.edificios")
+t_indice = time.perf_counter() - t0
+print(f"COPY {t_copy:.1f} s · índice GiST y estadísticas {t_indice:.1f} s")
+```
+
+```{python}
+#| label: audit-conteo-postgis
+#| echo: true
+
+cur.execute("""
+SELECT count(*), count(DISTINCT ST_SRID(geom)), bool_and(ST_IsValid(geom)),
+       pg_size_pretty(pg_total_relation_size('tema01.edificios'))
+FROM tema01.edificios
+""")
+print(cur.fetchone())
+```
+
+El conteo debe coincidir con el de DuckDB. Anote el tamaño en disco de la tabla con su índice y compárelo con el del archivo GeoParquet:
+
+```{python}
+#| label: audit-tamano-geoparquet
+#| echo: true
+
+print(f"GeoParquet: {os.path.getsize('datos_taller/edificios_zona.parquet') / 2**20:.1f} MB")
+```
+
+::: {.callout-important appearance="simple"}
+## Resultado esperado de la ingesta
+
+Esta etapa requiere el contenedor con PostGIS y no se pudo ejecutar al preparar el documento; lo siguiente es lo que debe verificarse y lo que aporta el estudio completo como orden de magnitud.
+
+Tamaño del GeoParquet (*medido*):
+
+```text
+GeoParquet: 11.3 MB
+```
+
+Salida de `audit-conteo-postgis` (*completo con su equipo* en el tamaño y la validez):
+
+```text
+(117895, 1, <True o False>, '<tamaño con el índice GiST>')
+```
+
+El conteo **117895** y un único SRID (**1**) son obligatorios; si el conteo difiere, la carga quedó incompleta.
+
+Referencia del estudio completo (2 279 533 edificios, *referencia del equipo*, de `resultados/ingesta.csv` y `resultados/almacenamiento.csv`):
+
+| Etapa | Valor |
+|:--|--:|
+| `COPY` de edificios | 11,8 s |
+| Índice GiST | 2,7 s |
+| Tabla en disco | 533 MB |
+| Índice GiST en disco | 90 MB |
+| PostGIS total (tabla, GiST, clave primaria y B-tree) | 806 MB |
+| GeoParquet ordenado | 189 MB |
+
+: Ingesta y almacenamiento en el estudio completo {#tbl-taller-ingesta}
+
+Como el costo crece aproximadamente de forma proporcional al número de filas, para los 117 895 edificios del taller se esperan del orden de unas cuatro decenas de MB en PostGIS (estimación por proporción, **no medida**) frente a 11,3 MB del GeoParquet.
+:::
+
+::: {.callout-tip}
+## Preguntas reflexivas del momento B
+
+1. ¿Por qué se carga con `COPY` y no con miles de `INSERT`? *Respuesta orientadora:* `COPY` evita el análisis y la planificación de cada sentencia y escribe en lote; es el camino de ingesta masiva de PostgreSQL.
+2. ¿Qué tienen que hacer DuckDB y GeoParquet que PostGIS sí necesita aquí? *Respuesta orientadora:* nada de esta etapa: DuckDB consulta el archivo tal como se publica; PostGIS necesita ingesta, índice y estadísticas antes de la primera consulta.
+3. ¿Qué se pierde al elegir solo GeoParquet? *Respuesta orientadora:* edición concurrente, integridad referencial, permisos y transacciones: lo propio del sistema de registro.
+:::
+
+## Momento C: mismo SQL, dos motores
+
+### Consulta 1: edificios en una ventana
+
+La primera pregunta busca los edificios que tocan el recuadro de la Ciudad Universitaria. DuckDB lee el GeoParquet local y PostGIS usa su índice GiST.
+
+```{python}
+#| label: query-ventana-dos-motores
+#| echo: true
+
+CAMPUS = (-74.0925, 4.6295, -74.0775, 4.6455)
+
+SQL_DUCKDB = """
+SELECT count(*) FROM 'datos_taller/edificios_zona.parquet'
+WHERE bbox.xmin <= ? AND bbox.xmax >= ? AND bbox.ymin <= ? AND bbox.ymax >= ?
+  AND ST_Intersects(geometry, ST_MakeEnvelope(?, ?, ?, ?))
+"""
+PARAM_DUCKDB = [CAMPUS[2], CAMPUS[0], CAMPUS[3], CAMPUS[1], *CAMPUS]
+
+SQL_POSTGIS = """
+SELECT count(*) FROM tema01.edificios
+WHERE ST_Intersects(geom, ST_MakeEnvelope(%s, %s, %s, %s, 4326))
+"""
+
+
+def ventana_duckdb():
+    return con.execute(SQL_DUCKDB, PARAM_DUCKDB).fetchone()[0]
+
+
+def ventana_postgis():
+    cur.execute(SQL_POSTGIS, CAMPUS)
+    return cur.fetchone()[0]
+
+
+assert ventana_duckdb() == ventana_postgis(), "Los motores no devuelven lo mismo"
+print("Edificios en la ventana:", ventana_duckdb())
+print(f"DuckDB  (GeoParquet + bbox): {medir(ventana_duckdb) * 1000:7.1f} ms")
+print(f"PostGIS (tabla + GiST)     : {medir(ventana_postgis) * 1000:7.1f} ms")
+```
+
+Se esperan 7033 edificios en ambos motores. La aserción garantiza que se comparan consultas equivalentes.
+
+::: {.callout-important appearance="simple"}
+## Resultado esperado de la consulta 1
+
+Salida de `query-ventana-dos-motores`. El conteo y el tiempo de DuckDB son *medidos* (DuckDB 1.4.4, archivo del Plan B, equipo del taller sin contenedor); el tiempo de PostGIS es *completo con su equipo*:
+
+```text
+Edificios en la ventana: 7033
+DuckDB  (GeoParquet + bbox):     4.6 ms
+PostGIS (tabla + GiST)     : <completo con su equipo> ms
+```
+
+Los tiempos absolutos varían con el equipo; lo que debe reproducirse es el conteo **7033** y que ambos motores respondan en decenas de milisegundos o menos. Para esta ventana pequeña se espera un empate técnico. Como control (*medido*), la misma consulta sobre el archivo desordenado también devuelve 7033 pero tarda más (6,7 ms frente a 4,4 ms en la misma sesión) y sin el filtro `bbox` el `ST_Intersects` decodifica todas las geometrías y tarda 19,1 ms.
+
+Referencia del estudio completo en la ventana del 1 % (2,28 M de edificios, *referencia del equipo*):
+
+| Escenario | Latencia mediana (ms) |
+|:--|--:|
+| DuckDB · tabla con R-tree | 10,5 |
+| DuckDB · GeoParquet ordenado con `bbox` | 23,5 |
+| PostGIS · tabla con GiST | 36,5 |
+| DuckDB · GeoParquet desordenado con `bbox` | 171,7 |
+| DuckDB · GeoParquet ordenado sin `bbox` | 250,9 |
+
+: Ventana del 1 % en el estudio completo {#tbl-taller-ventana}
+:::
+
+![Latencia mediana de E1 por tamaño de ventana en el estudio completo (*referencia del equipo*). Azul: DuckDB; naranja: PostGIS.](resultados/figuras/e1_ventanas.png){#fig-taller-e1 fig-alt="Barras de latencia por tamaño de ventana de 1, 10 y 50 por ciento para las variantes de DuckDB y PostGIS."}
+
+### Consulta 2: agregación por clase con área métrica
+
+La segunda pregunta recorre todos los registros: cuántos edificios hay por clase y cuánta área ocupan. Es una consulta analítica (OLAP), el terreno del almacenamiento columnar [@abadi2013column].
+
+La consulta de PostGIS usa EPSG:9377, registrado en `spatial_ref_sys` durante el Momento B si el catálogo no lo traía.
+
+```{python}
+#| label: query-agregacion-dos-motores
+#| echo: true
+
+SQL_AGG_DUCKDB = """
+SELECT coalesce(clase, '(sin clase)') AS clase, count(*) AS n,
+       round(sum(ST_Area(ST_Transform(geometry, 'EPSG:4326', 'EPSG:9377', always_xy := true)))) AS m2
+FROM 'datos_taller/edificios_zona.parquet'
+GROUP BY 1 ORDER BY n DESC
+"""
+SQL_AGG_POSTGIS = """
+SELECT coalesce(clase, '(sin clase)') AS clase, count(*) AS n,
+       round(sum(ST_Area(ST_Transform(geom, 9377)))) AS m2
+FROM tema01.edificios
+GROUP BY 1 ORDER BY n DESC
+"""
+
+
+def agg_duckdb():
+    return con.execute(SQL_AGG_DUCKDB).fetchall()
+
+
+def agg_postgis():
+    cur.execute(SQL_AGG_POSTGIS)
+    return cur.fetchall()
+
+
+print(agg_duckdb()[:5])
+print(agg_postgis()[:5])
+print(f"DuckDB : {medir(agg_duckdb) * 1000:7.1f} ms")
+print(f"PostGIS: {medir(agg_postgis) * 1000:7.1f} ms")
+```
+
+Los conteos deben coincidir; las áreas pueden diferir en unidades de m² porque cada motor usa su propia versión de PROJ para la transformación.
+
+::: {.callout-important appearance="simple"}
+## Resultado esperado de la consulta 2
+
+Cinco primeras clases de DuckDB (*medido*; cada tupla es clase, número de edificios y área en m²) y su tiempo. El tiempo de PostGIS es *completo con su equipo*:
+
+```text
+[('(sin clase)', 69228, 7323745.0), ('commercial', 43882, 3778880.0), ('house', 1386, 268607.0), ('apartments', 1103, 563262.0), ('residential', 641, 174170.0)]
+[<mismas clases y conteos que DuckDB; áreas con diferencias de unidades de m²>]
+DuckDB : 49.8 ms
+PostGIS: <completo con su equipo> ms
+```
+
+Más de la mitad de los edificios (69 228 de 117 895) no trae clase en Overture. Esa es una observación de calidad de datos que conviene comentar.
+
+Referencia del estudio completo (E2, 2,28 M de edificios, *referencia del equipo*): DuckDB sobre GeoParquet 16,1 ms y PostGIS 124,6 ms, unas 7,8 veces más. DuckDB leyó menos de 1 MB (solo las columnas `clase` y `height`); PostGIS visitó 533 MB de páginas.
+:::
+
+![Latencia mediana de la agregación E2 en el estudio completo (*referencia del equipo*).](resultados/figuras/e2_agregacion.png){#fig-taller-e2 fig-alt="Barras de latencia de la agregación por clase en DuckDB sobre GeoParquet, DuckDB tabla y PostGIS."}
+
+### Lectura de los planes de ejecución
+
+```{python}
+#| label: query-planes-de-ejecucion
+#| echo: true
+
+print(con.execute("EXPLAIN ANALYZE " + SQL_DUCKDB, PARAM_DUCKDB).fetchall()[0][1])
+
+cur.execute("EXPLAIN (ANALYZE, BUFFERS) " + SQL_POSTGIS, CAMPUS)
+print("\n".join(fila[0] for fila in cur.fetchall()))
+```
+
+En el plan de DuckDB se busca el operador `TABLE_SCAN` (o `READ_PARQUET`) con los filtros sobre `bbox` empujados hasta la lectura del archivo. En el de PostGIS se busca `Bitmap Index Scan` sobre `edificios_geom_gist` y la línea `Buffers`, que cuenta las páginas de 8 KiB visitadas.
+
+::: {.callout-important appearance="simple"}
+## Resultado esperado de los planes de ejecución
+
+Plan de DuckDB (*medido*, DuckDB 1.4.4). La geometría de la ventana, que DuckDB imprime como bytes ilegibles, se reemplazó por `<ventana>`; el resto es literal:
+
+```text
+Total Time: 0.0046s
+
+EXPLAIN_ANALYZE
+  UNGROUPED_AGGREGATE   count_star()                 1 row
+    FILTER              ST_Intersects(geometry, '<ventana>'::GEOMETRY)   7,033 rows
+      TABLE_SCAN        Function: PARQUET_SCAN
+                        Projections: geometry
+                        Filters: bbox.xmin<=-74.0775 AND bbox.xmax>=-74.0925
+                                 AND bbox.ymin<=4.6455 AND bbox.ymax>=4.6295
+                        Total Files Read: 1         7,037 rows
+```
+
+Lo que se debe observar: los cuatro filtros sobre `bbox` aparecen **dentro** de `TABLE_SCAN`, es decir, se empujaron a la lectura del archivo. El escaneo entrega 7037 filas candidatas y el `ST_Intersects` exacto deja 7033: el `bbox` ya eliminó casi todo antes de decodificar geometrías.
+
+Plan de PostGIS (*referencia del equipo*, ventana del 1 % del estudio completo, de `resultados/planes/E1_postgis_gist_1pct.txt`; las geometrías literales se omiten). En el taller debe aparecer la misma forma con otras cifras:
+
+```text
+Finalize Aggregate  (actual time=31.052..35.037 rows=1 loops=1)
+  Buffers: shared hit=598
+  ->  Gather  (Workers Planned: 3, Workers Launched: 3)
+        ->  Partial Aggregate  (actual time=3.209..3.212 rows=1 loops=4)
+              ->  Parallel Bitmap Heap Scan on edificios  (actual time=0.530..2.691 rows=3303 loops=4)
+                    Filter: st_intersects(geom, '<ventana>')
+                    Heap Blocks: exact=497
+                    ->  Bitmap Index Scan on edificios_geom_gist  (actual time=1.229..1.229 rows=13221 loops=1)
+                          Index Cond: (geom && '<ventana>')
+                          Buffers: shared hit=101
+Planning Time: 0.163 ms
+Execution Time: 35.200 ms
+```
+
+Lo que se debe observar: el índice GiST devuelve 13 221 candidatos por intersección de cajas (`&&`); el filtro exacto descarta los falsos positivos y recorre el *heap* fila por fila. `Buffers: shared hit=598` son páginas de 8 KiB.
+:::
+
+::: {.callout-tip}
+## Para discutir con los resultados en la mano
+
+- ¿Cuál motor gana en la ventana pequeña y cuál en la agregación? ¿Por qué el índice GiST ayuda en la primera y no en la segunda?
+- ¿Cuánto de la diferencia se explica por el formato (columnas comprimidas) y cuánto por la arquitectura (en proceso frente a cliente-servidor)?
+:::
+
+![Datos leídos en la ventana del 1 % según `EXPLAIN ANALYZE` (*referencia del equipo*). Con el archivo ordenado, el filtro `bbox` descarta 39 de 45 grupos de filas; con el desordenado no descarta ninguno.](resultados/figuras/e1_pushdown.png){#fig-taller-pushdown fig-alt="Barras de megabytes leídos en la ventana del uno por ciento: ordenado con bbox, desordenado con bbox y ordenado sin bbox."}
+
+::: {.callout-tip}
+## Preguntas reflexivas del momento C
+
+1. En la ventana pequeña los dos motores empatan; en la agregación, no. ¿Por qué? *Respuesta orientadora:* la ventana pequeña toca pocas filas y ambos tienen un índice o una poda que las encuentra; la agregación recorre todo y PostGIS lee filas completas con su geometría aunque la consulta solo use `clase` y `height`, mientras DuckDB lee dos columnas.
+2. ¿Qué pasaría con el tiempo de DuckDB si se quita la condición sobre `bbox` y queda solo `ST_Intersects`? *Respuesta orientadora:* sube (en el control, de 4,4 a 19,1 ms): sin el prefiltro numérico hay que decodificar todas las geometrías.
+3. ¿Es válido comparar los tiempos si los conteos no coinciden? *Respuesta orientadora:* no; sin consultas equivalentes la comparación no tiene validez. Por eso existe la aserción.
+4. ¿La mediana de cinco ejecuciones con caché caliente representa el primer uso del día? *Respuesta orientadora:* no; representa el régimen de trabajo repetido. Hay que declararlo como limitación.
+:::
+
+## Momento D: PostGIS registra, DuckDB analiza
+
+DuckDB puede conectarse a PostgreSQL como una base más (`ATTACH`) y leer sus tablas sin copiarlas [@duckdb2026postgres]. Aquí se cruza la tabla cargada en el momento B con la división político-administrativa oficial del curso (`divpol.municipios`, en SRID 21892) y el resultado se publica como GeoParquet. La conexión se abre en modo de solo lectura: DuckDB analiza y PostGIS sigue siendo el dueño de los datos.
+
+```{python}
+#| label: setup-attach-postgis
+#| echo: true
+
+con.sql("ATTACH '' AS sig (TYPE postgres, READ_ONLY)")  # usa las variables PG* del entorno
+con.sql("SELECT table_schema, table_name FROM sig.information_schema.tables "
+        "WHERE table_schema IN ('divpol', 'tema01') ORDER BY 1, 2").show()
+```
+
+```{python}
+#| label: query-cruce-divpol
+#| echo: true
+
+con.sql("""
+CREATE OR REPLACE TABLE resumen_municipal AS
+WITH mun AS (
+    SELECT mun_id, mun_nombre,
+           ST_Transform(CAST(the_geom AS GEOMETRY), 'EPSG:21892', 'EPSG:4326', always_xy := true) AS geom
+    FROM sig.divpol.municipios
+    WHERE dep_id IN ('11', '25')          -- Bogotá D. C. y Cundinamarca
+)
+SELECT m.mun_id, m.mun_nombre, count(*) AS edificios,
+       round(sum(ST_Area(ST_Transform(CAST(e.geom AS GEOMETRY), 'EPSG:4326', 'EPSG:9377', always_xy := true))) / 10000, 1) AS area_ha,
+       any_value(m.geom) AS geometry
+FROM sig.tema01.edificios e
+JOIN mun m ON ST_Intersects(m.geom, ST_Centroid(CAST(e.geom AS GEOMETRY)))
+GROUP BY m.mun_id, m.mun_nombre
+""")
+con.sql("SELECT mun_id, mun_nombre, edificios, area_ha FROM resumen_municipal ORDER BY edificios DESC").show()
+```
+
+El cruce usa el centroide de cada edificio para asignarlo a un solo municipio. La zona del taller cae completa en Bogotá D. C., así que debe aparecer un único municipio con los 117 895 edificios. El mismo flujo, aplicado al área de estudio del informe, reparte los edificios entre Bogotá y los municipios vecinos.
+
+```{python}
+#| label: export-resumen-geoparquet
+#| echo: true
+
+con.sql("COPY resumen_municipal TO 'datos_taller/resumen_municipal.parquet' (FORMAT PARQUET)")
+con.sql("SELECT decode(key) AS clave FROM parquet_kv_metadata('datos_taller/resumen_municipal.parquet')").show()
+```
+
+Los archivos `edificios_zona.parquet` y `resumen_municipal.parquet` se abren en QGIS arrastrándolos al mapa (QGIS 3.32 o posterior lee GeoParquet). Con un mapa base (*XYZ Tiles → OpenStreetMap*) se comprueba que los edificios caen sobre Teusaquillo y Chapinero.
+
+::: {.callout-important appearance="simple"}
+## Resultado esperado del momento D
+
+Este momento exige PostGIS con la tabla del momento B y el esquema `divpol` del curso, así que no se ejecutó al preparar el documento (*referencia del equipo*, según el recorrido previo del taller):
+
+* `information_schema` debe listar, entre otras, la tabla `tema01.edificios` y las tablas del esquema `divpol`.
+* `resumen_municipal` debe tener **una sola fila**: el municipio de Bogotá D. C., con **117 895** edificios. El identificador y el nombre dependen de `divpol.municipios` (*completo con su equipo*).
+* El área acumulada coincide con la del momento A, unas **1331 ha**, porque son los mismos edificios; solo cambia que ahora se agrupan por municipio.
+* `parquet_kv_metadata` debe volver a mostrar la clave `geo` en `datos_taller/resumen_municipal.parquet`.
+
+En QGIS, los edificios deben dibujarse sobre Teusaquillo y Chapinero.
+:::
+
+::: {.callout-tip}
+## Preguntas reflexivas del momento D
+
+1. ¿Por qué la conexión `ATTACH` se abre en modo de solo lectura? *Respuesta orientadora:* para respetar la división del trabajo: PostGIS es el dueño de los datos y sus reglas; DuckDB solo los analiza.
+2. ¿Por qué se asigna cada edificio a un municipio con su centroide y no con `ST_Intersects` de la geometría completa? *Respuesta orientadora:* un edificio que cruce un límite se contaría dos veces; el centroide es un único punto y lo asigna a un solo municipio.
+3. ¿Qué ventaja tiene publicar el resultado como GeoParquet? *Respuesta orientadora:* cualquier herramienta (QGIS, DuckDB, Python) lo abre sin ingesta, con su sistema de referencia declarado en los metadatos.
+:::
+
+## Momento E: hoja de resultados y cierre {#sec-hoja-resultados}
+
+| Medición | Resultado propio | Referencia del equipo | Origen de la referencia |
+|:--|:-:|:-:|:--|
+| Versión de DuckDB | | 1.4.4 | Medido (imagen del curso) |
+| Edificios descargados de S3 | | 117 895 | Medido |
+| Tiempo de la descarga desde S3 | | 1 a 3 min | Referencia del equipo; depende de la red |
+| Área construida de la zona (ha) | | 1331,3 | Medido |
+| Tamaño del GeoParquet ordenado (MB) | | 11,3 (≈ 12) | Medido |
+| Tamaño del GeoParquet desordenado (MB) | | 15,9 | Medido (control) |
+| Tamaño de la tabla PostGIS con índice (MB) | | ≈ 42 | Estimación proporcional del estudio completo (806 MB para 2,28 M); no medida para la zona |
+| Tiempo de `COPY` + índice GiST (s) | | ≈ 0,8 | Estimación proporcional del estudio completo (14,5 s para 2,28 M); no medida para la zona |
+| Edificios en la ventana de la Ciudad Universitaria | | 7033 | Medido |
+| Consulta 1 (ventana): DuckDB / PostGIS (ms) | | 4,6 / completo con su equipo | DuckDB medido; PostGIS depende del contenedor |
+| Consulta 2 (agregación): DuckDB / PostGIS (ms) | | 49,8 / completo con su equipo | DuckDB medido; PostGIS depende del contenedor |
+| Municipios en el resumen | | 1 | Referencia del equipo |
+
+: Hoja de resultados del taller {#tbl-hoja-resultados}
+
+Los valores *medidos* se obtuvieron ejecutando las celdas con DuckDB 1.4.4 sobre `datos_taller/edificios_zona_plan_b.parquet`. Los tiempos dependen del equipo de cada participante y se discuten en el Bloque 3 junto con los resultados del informe. Las dos estimaciones proporcionales son un orden de magnitud para comprobar que la carga es razonable, no un resultado experimental.
+
+::: {.callout-tip}
+## Preguntas reflexivas del cierre
+
+1. ¿Cuál fue la diferencia más grande entre su hoja y la referencia, y a qué la atribuye (equipo, red, caché, emulación)? *Respuesta orientadora:* los tiempos absolutos cambian con la máquina; lo que debe mantenerse es el orden relativo entre motores y los conteos.
+2. Con una ventana mucho mayor que la de la Ciudad Universitaria, ¿qué esperaría? *Respuesta orientadora:* que DuckDB gane con claridad, como en la ventana del 50 % del estudio completo (298 ms frente a 478 ms).
+3. ¿Qué experimento añadiría para decidir entre PostGIS y GeoParquet en su propia entidad? *Respuesta orientadora:* medir sus consultas reales con sus datos, con el mismo protocolo: equivalencia de resultados, calentamiento, repeticiones y plan de ejecución.
+:::
+
+### Cierre con el estudio completo
+
+Las dos últimas figuras del informe muestran lo que el taller no alcanza a medir en 60 minutos: el cruce espacial masivo (E3) y el límite de memoria (E4).
+
+![Latencia mediana del cruce de los 2,28 M de edificios con 4320 celdas de 500 m (*referencia del equipo*). DuckDB, entre 0,95 y 1,02 s con cualquier límite de memoria de 256 MB a 2 GB; PostGIS, 6,87 s.](resultados/figuras/e3_cruce.png){#fig-taller-e3 fig-alt="Barras de latencia del cruce espacial: cuatro barras de DuckDB cercanas a un segundo y una barra de PostGIS de casi siete segundos."}
+
+![Latencia mediana de ordenar por Hilbert y escribir los 2,28 M de geometrías según `memory_limit` (*referencia del equipo*): 0,83 s con 2 GB y 3,59 s con 256 MB; con 128 MB falla por memoria insuficiente.](resultados/figuras/e4_memoria.png){#fig-taller-e4 fig-alt="Barras de latencia al ordenar y escribir con límites de memoria de 2 gigabytes a 256 megabytes y un fallo con 128 megabytes."}
+
+## Conclusiones del taller
+
+1. **El formato importa tanto como el motor.** Un GeoParquet ordenado por Hilbert pesó 11,3 MB frente a 15,9 MB del mismo contenido desordenado, y solo el ordenado permite que el filtro `bbox` descarte grupos de filas.
+2. **El empuje de predicados se verifica en el plan.** Los filtros sobre `bbox` aparecen dentro de `TABLE_SCAN`: el archivo se filtra antes de decodificar geometrías. Un resultado equivalente en PostGIS exige un índice GiST construido y mantenido.
+3. **No hay un ganador absoluto.** En ventanas pequeñas los motores son comparables; en agregaciones y cruces masivos del estudio completo, DuckDB sobre GeoParquet fue entre 6,9 y 7,8 veces más rápido que PostGIS en el mismo contenedor (E2: 16,1 frente a 124,6 ms; E3: 1,00 frente a 6,87 s con 2 GB y `work_mem` de 64 MB).
+4. **Una arquitectura complementaria.** PostGIS registra y protege los datos que se editan; DuckDB los analiza, directamente sobre GeoParquet o conectado con `ATTACH`; GeoParquet los distribuye.
+5. **La memoria es una decisión de diseño.** DuckDB desborda a disco de forma gradual al reducir `memory_limit` y falla por debajo de un umbral (E4: falla con 128 MB).
+
+### Limpieza opcional
+
+```{python}
+#| label: ddl-limpieza
+#| echo: true
+
+con.close()
+cur.execute("DROP SCHEMA IF EXISTS tema01 CASCADE")
+pg.close()
+```
+
+## Plan B: conexión lenta o sin acceso a S3 {#sec-plan-b}
+
+Si la red del aula no permite leer S3 a tiempo, el repositorio incluye `datos_taller/edificios_zona_plan_b.parquet`: los mismos 117 895 edificios, ya filtrados y ordenados por Hilbert. Se reemplaza la celda `dml-descargar-zona` por:
+
+```{python}
+#| label: dml-plan-b
+#| echo: true
+
+con.sql("""
+CREATE OR REPLACE TABLE edificios_zona AS
+SELECT * FROM 'datos_taller/edificios_zona_plan_b.parquet'
+""")
+con.sql("SELECT count(*) AS edificios FROM edificios_zona").show()
+```
+
+El resto del taller queda igual. Si además `INSTALL spatial` falla por falta de red, el equipo expositor comparte la carpeta de extensiones de DuckDB (`~/.duckdb/extensions`) para copiarla en el contenedor.
+
+## Referencias {.unnumbered}
 
 ::: {#refs}
 :::
