@@ -2512,9 +2512,9 @@ Tabla 2: Protocolo de medición aplicado en el taller
 </div>
 </div>
 <div class="callout-body-container callout-body">
-<p>Salida de la celda <code>setup-verificar-entorno</code> (versión de DuckDB <em>medida</em>; versión de PostGIS <em>completo con su equipo</em>, porque depende de la imagen del curso):</p>
+<p>Salida de la celda <code>setup-verificar-entorno</code> (<em>medido</em> en el equipo del autor, con la imagen <code>postgis_unal:v1.12</code> del curso):</p>
 <pre class="text"><code>DuckDB 1.4.4
-PostGIS (&#39;3.x.y ...&#39;, &#39;sig_db_unal&#39;)</code></pre>
+PostGIS (&#39;3.6.1&#39;, &#39;sig_db_unal&#39;)</code></pre>
 <p><code>docker compose ps</code> debe listar <code>analisis-geo</code> y <code>db-postgis</code> en estado <code>running</code>. La celda <code>setup-duckdb-extensiones</code> no imprime nada: si termina sin error, <code>spatial</code>, <code>httpfs</code> y <code>postgres</code> quedaron cargadas.</p>
 </div>
 </div>
@@ -2821,11 +2821,11 @@ Figura 1: Espacio en disco de los 2,28 M de edificios del estudio completo seg�
 </div>
 </div>
 <div class="callout-body-container callout-body">
-<p>Esta etapa requiere el contenedor con PostGIS y no se pudo ejecutar al preparar el documento; lo siguiente es lo que debe verificarse y lo que aporta el estudio completo como orden de magnitud.</p>
+<p>Esta etapa se ejecutó contra el contenedor <code>db-postgis</code> del curso (PostGIS 3.6.1). Los valores <em>medidos</em> corresponden al equipo del autor (Apple Silicon, con PostGIS emulado en <code>amd64</code>); los tiempos absolutos de cada participante serán distintos.</p>
 <p>Tamaño del GeoParquet (<em>medido</em>):</p>
 <pre class="text"><code>GeoParquet: 11.3 MB</code></pre>
-<p>Salida de <code>audit-conteo-postgis</code> (<em>completo con su equipo</em> en el tamaño y la validez):</p>
-<pre class="text"><code>(117895, 1, &lt;True o False&gt;, &#39;&lt;tamaño con el índice GiST&gt;&#39;)</code></pre>
+<p>Salida de <code>audit-conteo-postgis</code> (<em>medido</em>):</p>
+<pre class="text"><code>(117895, 1, True, &#39;43 MB&#39;)</code></pre>
 <p>El conteo <strong>117895</strong> y un único SRID (<strong>1</strong>) son obligatorios; si el conteo difiere, la carga quedó incompleta.</p>
 <p>Referencia del estudio completo (2 279 533 edificios, <em>referencia del equipo</em>, de <code>resultados/ingesta.csv</code> y <code>resultados/almacenamiento.csv</code>):</p>
 <div id="tbl-taller-ingesta" class="quarto-float quarto-figure quarto-figure-center anchored">
@@ -2871,7 +2871,7 @@ Tabla 3: Ingesta y almacenamiento en el estudio completo
 </div>
 </figure>
 </div>
-<p>Para los 117 895 edificios del taller, el tamaño de la tabla PostGIS y el tiempo de carga no se midieron: cada participante los obtiene en el momento B y los compara con los 11,3 MB del GeoParquet.</p>
+<p>Para los 117 895 edificios del taller se midieron (equipo del autor) 4,0 s de <code>COPY</code>, 1,9 s de índice GiST y estadísticas, y 43 MB en disco con el índice, frente a los 11,3 MB del GeoParquet. Cada participante obtiene sus propios valores en el momento B.</p>
 </div>
 </div>
 <div class="callout callout-style-default callout-tip callout-titled">
@@ -2941,11 +2941,11 @@ Tabla 3: Ingesta y almacenamiento en el estudio completo
 </div>
 </div>
 <div class="callout-body-container callout-body">
-<p>Salida de <code>query-ventana-dos-motores</code>. El conteo y el tiempo de DuckDB son <em>medidos</em> (DuckDB 1.4.4, archivo del Plan B, equipo del taller sin contenedor); el tiempo de PostGIS es <em>completo con su equipo</em>:</p>
+<p>Salida de <code>query-ventana-dos-motores</code>. Conteo y tiempos <em>medidos</em> en el equipo del autor (DuckDB 1.4.4 nativo, archivo del Plan B; PostGIS del curso, emulado en <code>amd64</code>):</p>
 <pre class="text"><code>Edificios en la ventana: 7033
-DuckDB  (GeoParquet + bbox):     4.6 ms
-PostGIS (tabla + GiST)     : &lt;completo con su equipo&gt; ms</code></pre>
-<p>Los tiempos absolutos varían con el equipo; lo que debe reproducirse es el conteo <strong>7033</strong> y que ambos motores respondan en decenas de milisegundos o menos. Para esta ventana pequeña se espera un empate técnico. Como control (<em>medido</em>), la misma consulta sobre el archivo desordenado también devuelve 7033 pero tarda más (6,7 ms frente a 4,4 ms en la misma sesión) y sin el filtro <code>bbox</code> el <code>ST_Intersects</code> decodifica todas las geometrías y tarda 19,1 ms.</p>
+DuckDB  (GeoParquet + bbox):     6.8 ms
+PostGIS (tabla + GiST)     :    95.1 ms</code></pre>
+<p>Los tiempos absolutos varían con el equipo; lo que debe reproducirse es el conteo <strong>7033</strong> y que ambos motores respondan en decenas de milisegundos o menos. En el estudio completo, con la misma imagen en ambos motores, esta ventana pequeña dio un empate técnico (24 ms frente a 37 ms); en el equipo del autor PostGIS tardó más por correr emulado. Como control (<em>medido</em>), la misma consulta sobre el archivo desordenado también devuelve 7033 pero tarda más (6,7 ms frente a 4,4 ms en la misma sesión) y sin el filtro <code>bbox</code> el <code>ST_Intersects</code> decodifica todas las geometrías y tarda 19,1 ms.</p>
 <p>Referencia del estudio completo en la ventana del 1 % (2,28 M de edificios, <em>referencia del equipo</em>):</p>
 <div id="tbl-taller-ventana" class="quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-float-tbl figure">
@@ -3046,11 +3046,11 @@ Figura 2: Latencia mediana de E1 por tamaño de ventana en el estudio completo 
 </div>
 </div>
 <div class="callout-body-container callout-body">
-<p>Cinco primeras clases de DuckDB (<em>medido</em>; cada tupla es clase, número de edificios y área en m²) y su tiempo. El tiempo de PostGIS es <em>completo con su equipo</em>:</p>
+<p>Cinco primeras clases (<em>medido</em>; cada tupla es clase, número de edificios y área en m²) y los tiempos de ambos motores en el equipo del autor:</p>
 <pre class="text"><code>[(&#39;(sin clase)&#39;, 69228, 7323745.0), (&#39;commercial&#39;, 43882, 3778880.0), (&#39;house&#39;, 1386, 268607.0), (&#39;apartments&#39;, 1103, 563262.0), (&#39;residential&#39;, 641, 174170.0)]
-[&lt;mismas clases y conteos que DuckDB; áreas con diferencias de unidades de m²&gt;]
-DuckDB : 49.8 ms
-PostGIS: &lt;completo con su equipo&gt; ms</code></pre>
+[(&#39;(sin clase)&#39;, 69228, 7323745.0), (&#39;commercial&#39;, 43882, 3778880.0), (&#39;house&#39;, 1386, 268607.0), (&#39;apartments&#39;, 1103, 563262.0), (&#39;residential&#39;, 641, 174170.0)]
+DuckDB :    50.7 ms
+PostGIS:  1570.9 ms</code></pre>
 <p>Más de la mitad de los edificios (69 228 de 117 895) no trae clase en Overture. Esa es una observación de calidad de datos que conviene comentar.</p>
 <p>Referencia del estudio completo (E2, 2,28 M de edificios, <em>referencia del equipo</em>): DuckDB sobre GeoParquet 16,1 ms y PostGIS 124,6 ms, unas 7,8 veces más. DuckDB leyó menos de 1 MB (solo las columnas <code>clase</code> y <code>height</code>); PostGIS visitó 533 MB de páginas.</p>
 </div>
@@ -3216,7 +3216,7 @@ Figura 4: Datos leídos en la ventana del 1 % según <code>EXPLAIN ANALYZE</cod
 <p>Este momento exige PostGIS con la tabla del momento B y el esquema <code>divpol</code> del curso, así que no se ejecutó al preparar el documento (<em>referencia del equipo</em>, según el recorrido previo del taller):</p>
 <ul>
 <li><code>information_schema</code> debe listar, entre otras, la tabla <code>tema01.edificios</code> y las tablas del esquema <code>divpol</code>.</li>
-<li><code>resumen_municipal</code> debe tener <strong>una sola fila</strong>: el municipio de Bogotá D. C., con <strong>117 895</strong> edificios. El identificador y el nombre dependen de <code>divpol.municipios</code> (<em>completo con su equipo</em>).</li>
+<li><code>resumen_municipal</code> debe tener <strong>una sola fila</strong>: el municipio de Bogotá D. C., con <strong>117 895</strong> edificios. El resultado <em>medido</em> es el municipio <code>11001</code>, <code>BOGOTÁ, D.C.</code>, con 117 895 edificios y 1331,3 ha.</li>
 <li>El área acumulada coincide con la del momento A, unas <strong>1331 ha</strong>, porque son los mismos edificios; solo cambia que ahora se agrupan por municipio.</li>
 <li><code>parquet_kv_metadata</code> debe volver a mostrar la clave <code>geo</code> en <code>datos_taller/resumen_municipal.parquet</code>.</li>
 </ul>
@@ -3304,14 +3304,14 @@ Tabla 5: Hoja de resultados del taller
 <tr class="odd">
 <td style="text-align: left;">Tamaño de la tabla PostGIS con índice (MB)</td>
 <td style="text-align: center;"></td>
-<td style="text-align: center;">completo con su equipo</td>
-<td style="text-align: left;">Se mide en el momento B (<code>pg_total_relation_size</code>)</td>
+<td style="text-align: center;">43</td>
+<td style="text-align: left;">Medido (<code>pg_total_relation_size</code>), equipo del autor</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">Tiempo de <code>COPY</code> + índice GiST (s)</td>
 <td style="text-align: center;"></td>
-<td style="text-align: center;">completo con su equipo</td>
-<td style="text-align: left;">Se mide en el momento B</td>
+<td style="text-align: center;">5,9 (4,0 + 1,9)</td>
+<td style="text-align: left;">Medido, equipo del autor (PostGIS emulado)</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">Edificios en la ventana de la Ciudad Universitaria</td>
@@ -3322,14 +3322,14 @@ Tabla 5: Hoja de resultados del taller
 <tr class="even">
 <td style="text-align: left;">Consulta 1 (ventana): DuckDB / PostGIS (ms)</td>
 <td style="text-align: center;"></td>
-<td style="text-align: center;">4,6 / completo con su equipo</td>
-<td style="text-align: left;">DuckDB medido; PostGIS depende del contenedor</td>
+<td style="text-align: center;">6,8 / 95,1</td>
+<td style="text-align: left;">Medido, equipo del autor (PostGIS emulado)</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">Consulta 2 (agregación): DuckDB / PostGIS (ms)</td>
 <td style="text-align: center;"></td>
-<td style="text-align: center;">49,8 / completo con su equipo</td>
-<td style="text-align: left;">DuckDB medido; PostGIS depende del contenedor</td>
+<td style="text-align: center;">50,7 / 1570,9</td>
+<td style="text-align: left;">Medido, equipo del autor (PostGIS emulado)</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">Municipios en el resumen</td>
@@ -3342,7 +3342,7 @@ Tabla 5: Hoja de resultados del taller
 </div>
 </figure>
 </div>
-<p>Los valores <em>medidos</em> se obtuvieron ejecutando las celdas con DuckDB 1.4.4 sobre <code>datos_taller/edificios_zona_plan_b.parquet</code>. Los tiempos dependen del equipo de cada participante y se discuten en el Bloque 3 junto con los resultados del informe.</p>
+<p>Los valores <em>medidos</em> se obtuvieron ejecutando las celdas con DuckDB 1.4.4 sobre <code>datos_taller/edificios_zona_plan_b.parquet</code> y con el contenedor <code>db-postgis</code> del curso (PostGIS 3.6.1). Los tiempos dependen del equipo de cada participante y se discuten en el Bloque 3 junto con los resultados del informe.</p>
 <div class="callout callout-style-default callout-tip callout-titled">
 <div class="callout-header d-flex align-content-center">
 <div class="callout-icon-container">
