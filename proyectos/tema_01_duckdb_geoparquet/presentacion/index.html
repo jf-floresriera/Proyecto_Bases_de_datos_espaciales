@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>DuckDB espacial y GeoParquet · Tema 01</title>
-<meta name="author" content="Jesús Enrique Flores Riera y Raúl Andrés Posada">
+<meta name="author" content="Jesús Enrique Flores Riera y Raúl Andrés Posada Maldonado">
 <style>
 :root{
   --bg:#070b1a; --bg2:#0e1530; --ink:#f4f6ff; --mute:#9aa5c9; --line:rgba(255,255,255,.10);
@@ -202,7 +202,7 @@ pre.code{font:500 22px/1.55 var(--mono);background:rgba(0,0,0,.35);border:1px so
       <p class="lead a" style="--d:2">Analítica columnar, embebida y nativa de nube frente a PostGIS.</p>
       <div class="row mt a" style="--d:3;gap:14px;flex-wrap:wrap">
         <span class="tag">Jesús Enrique Flores Riera</span>
-        <span class="tag">Raúl Andrés Posada</span>
+        <span class="tag">Raúl Andrés Posada Maldonado</span>
         <span class="tag">Equipo 01</span>
         <span class="tag">Universidad Nacional de Colombia</span>
         <span class="tag">Prof. Alexys Rodríguez Avellaneda</span>
@@ -364,7 +364,7 @@ pre.code{font:500 22px/1.55 var(--mono);background:rgba(0,0,0,.35);border:1px so
     <div class="tl a up" style="--d:8;left:83%"><div class="yr">2026</div><div class="dot"></div><div class="ev">v1.5: GEOMETRY en el núcleo</div></div>
     <div class="tl a up" style="--d:9;left:96%"><div class="yr">Oct 2026</div><div class="dot"></div><div class="ev">DuckDB 2.0 LTS</div></div>
   </div>
-  <aside class="notes">Fechas: DuckDB comienza en 2018 en el CWI; v0.1 se presenta en SIGMOD 2019; DuckDB Labs se funda en 2021; la extensión spatial sale en abril de 2023 y GeoParquet 1.0.0 en septiembre de 2023; DuckDB 1.0.0 el 3 de junio de 2024; GeoParquet 1.1 agrega la columna de cobertura bbox; en 2025 Parquet e Iceberg adoptan los tipos GEOMETRY y GEOGRAPHY; en marzo de 2026 DuckDB 1.5 vuelve GEOMETRY un tipo del núcleo; el 21 de octubre de 2026 sale DuckDB 2.0.0 LTS. El equipo recomienda esperar la 2.0.1 para producción, y esa es la versión que fija el proyecto (DuckDB 2.0.1).</aside>
+  <aside class="notes">Fechas: DuckDB comienza en 2018 en el CWI; v0.1 se presenta en SIGMOD 2019; DuckDB Labs se funda en 2021; la extensión spatial sale en abril de 2023 (DuckDB Team, 2023) y GeoParquet 1.0.0 en septiembre de 2023 (Cloud-Native Geospatial Forum, 2023); DuckDB 1.0.0 el 3 de junio de 2024; GeoParquet 1.1 agrega la columna de cobertura bbox; en 2025 Parquet e Iceberg adoptan los tipos GEOMETRY y GEOGRAPHY (Cloud-Native Geospatial Forum, 2025; DuckDB Team, 2025, sobre la versión 1.4 LTS); en marzo de 2026 DuckDB 1.5 vuelve GEOMETRY un tipo del núcleo; el 21 de octubre de 2026 sale DuckDB 2.0.0 LTS. El equipo recomienda esperar la 2.0.1 para producción, y esa es la versión que fija el proyecto (DuckDB 2.0.1).</aside>
 </section>
 
 <!-- 8 · Adopción -->
@@ -544,7 +544,7 @@ pre.code{font:500 22px/1.55 var(--mono);background:rgba(0,0,0,.35);border:1px so
       <div class="card"><div class="mid grad2">~<span data-count="18">0</span> mil M</div><div class="unit">evaluaciones de ST_Intersects</div></div>
     </div>
   </div>
-  <aside class="notes">Benchmark publicado por el equipo de DuckDB (Max Gabrielsson): 58 033 724 viajes de Citi Bike contra 310 barrios de Nueva York, unos 18 mil millones de evaluaciones de ST_Intersects. Sin optimizar tomaba alrededor de 30 minutos; con DuckDB 1.2, 107 segundos; con el operador SPATIAL_JOIN de DuckDB 1.3, unos 30 segundos. Ojo: son cifras de su benchmark, no del nuestro.</aside>
+  <aside class="notes">Benchmark publicado por el equipo de DuckDB (Max Gabrielsson; comentado por Willison, 2025): 58 033 724 viajes de Citi Bike contra 310 barrios de Nueva York, unos 18 mil millones de evaluaciones de ST_Intersects. Sin optimizar tomaba alrededor de 30 minutos; con DuckDB 1.2, 107 segundos; con el operador SPATIAL_JOIN de DuckDB 1.3, unos 30 segundos. Ojo: son cifras de su benchmark, no del nuestro.</aside>
 </section>
 
 <!-- 16 · PostGIS vs DuckDB -->
@@ -597,7 +597,7 @@ pre.code{font:500 22px/1.55 var(--mono);background:rgba(0,0,0,.35);border:1px so
       <div class="card a r" style="--d:5"><h3 style="color:var(--teal)">Mismo patrón</h3><p>Source Cooperative, Google Open Buildings, Planetary Computer.</p></div>
     </div>
   </div>
-  <aside class="notes">Overture Maps Foundation, fundada por Amazon, Meta, Microsoft y TomTom, distribuye sus temas (edificaciones, vías, lugares, límites) como GeoParquet en S3 y Azure; su guía oficial usa DuckDB con httpfs. El mismo patrón aparece en Source Cooperative, Google Open Buildings y las colecciones STAC en GeoParquet de Planetary Computer. GDAL lee y escribe GeoParquet desde 3.8; GeoPandas, QGIS, Apache Sedona, Iceberg y CARTO lo consumen. DuckDB-WASM ejecuta SQL espacial en el navegador; GeoLibre lo usa para abrir GeoParquet y PMTiles sin servidor.</aside>
+  <aside class="notes">Overture Maps Foundation, fundada por Amazon, Meta, Microsoft y TomTom, distribuye sus temas (edificaciones, vías, lugares, límites) como GeoParquet en S3 y Azure; su guía oficial usa DuckDB con httpfs. El mismo patrón aparece en Source Cooperative, Google Open Buildings y las colecciones STAC en GeoParquet de Planetary Computer. GDAL lee y escribe GeoParquet desde 3.8; GeoPandas, QGIS, Apache Sedona, Iceberg y CARTO lo consumen. DuckDB-WASM ejecuta SQL espacial en el navegador; GeoLibre (Wu, 2026) lo usa para abrir GeoParquet y PMTiles sin servidor.</aside>
 </section>
 
 <!-- 18 · Mi caso -->
@@ -874,7 +874,7 @@ pre.code{font:500 22px/1.55 var(--mono);background:rgba(0,0,0,.35);border:1px so
     </div>
   </div>
   <p class="small a" style="--d:4;margin-top:18px">No se evaluaron escritura concurrente, integridad referencial, topología ni permisos: el terreno del sistema de registro.</p>
-  <aside class="notes">La emulación afecta por igual a los dos motores, así que la comparación relativa es válida aunque los tiempos absolutos sean mayores que en hardware nativo. Los resultados representan el régimen de trabajo interactivo y repetido. Por eso se comparan magnitudes y no diferencias finas. Geometrías con muchos vértices (límites administrativos, hidrografía) pueden cambiar el balance entre E/S y CPU. Comparar con PostGIS usando CLUSTER por el índice GiST es justo porque también ordena físicamente los datos.</aside>
+  <aside class="notes">La emulación afecta por igual a los dos motores, así que la comparación relativa es válida aunque los tiempos absolutos sean mayores que en hardware nativo. Los resultados representan el régimen de trabajo interactivo y repetido. Por eso se comparan magnitudes y no diferencias finas. Geometrías con muchos vértices (límites administrativos, hidrografía) pueden cambiar el balance entre E/S y CPU. Comparar con PostGIS usando CLUSTER por el índice GiST es justo porque también ordena físicamente los datos. El protocolo (aislamiento, calentamiento, repeticiones y verificación de equivalencia) sigue las advertencias de Raasveldt et al. (2018) y el diseño experimental de Jain (1991).</aside>
 </section>
 
 <!-- 33 · Clase I -->
@@ -882,12 +882,12 @@ pre.code{font:500 22px/1.55 var(--mono);background:rgba(0,0,0,.35);border:1px so
   <div class="kicker a">10 · Lo que vimos en clase · I</div>
   <h2 class="a" style="--d:1;font-size:54px">De la clase a la medición: <span class="grad">infraestructura y arquitectura.</span></h2>
   <div class="bento mt2" style="grid-template-columns:repeat(3,1fr)">
-    <div class="card a" style="--d:2"><div class="tag">Semanas 1-2 · cap. 13</div><h3 class="mt2">Docker y contenedores</h3><p><b class="dk">Dato curioso.</b> La imagen oficial de PostGIS solo se publica para amd64, así que en un equipo con chip M corre emulada.</p><p style="margin-top:14px"><b class="yes">Aquí se aplica así.</b> Los dos motores viven en el mismo contenedor, con 4 CPU y 6 GB, y corren uno tras otro: la emulación afecta a ambos por igual.</p></div>
-    <div class="card a" style="--d:3"><div class="tag">Semana 3 · cap. 18</div><h3 class="mt2">Cliente-servidor, ACID y OGC</h3><p><b class="dk">Dato curioso.</b> Una geometría GeoParquet se guarda como WKB, el formato binario de Simple Features que PostGIS también entiende.</p><p style="margin-top:14px"><b class="yes">Aquí se aplica así.</b> La carga a PostGIS usa un CSV con WKB hexadecimal, y E0 mide el costo del socket: 0,36 ms frente a 0,17 ms.</p></div>
-    <div class="card a" style="--d:4"><div class="tag">Semana 6 · cap. 23 y 24</div><h3 class="mt2">DDL físico, DML e ingesta masiva</h3><p><b class="dk">Dato curioso.</b> COPY es el camino más rápido para cargar filas en PostgreSQL; un INSERT por fila no escala.</p><p style="margin-top:14px"><b class="yes">Aquí se aplica así.</b> 2 279 533 edificios entran en 11,8 s con COPY y el GiST tarda 2,7 s más; DuckDB lee el GeoParquet sin esa etapa.</p></div>
+    <div class="card a" style="--d:2"><div class="tag">Semanas 1-2 · Despliegue Docker</div><h3 class="mt2">Docker y contenedores</h3><p><b class="dk">Dato curioso.</b> La imagen oficial de PostGIS solo se publica para amd64, así que en un equipo con chip M corre emulada.</p><p style="margin-top:14px"><b class="yes">Aquí se aplica así.</b> Los dos motores viven en el mismo contenedor, con 4 CPU y 6 GB, y corren uno tras otro: la emulación afecta a ambos por igual.</p></div>
+    <div class="card a" style="--d:3"><div class="tag">Semana 3 · Arquitectura y OGC</div><h3 class="mt2">Cliente-servidor, ACID y OGC</h3><p><b class="dk">Dato curioso.</b> Una geometría GeoParquet se guarda como WKB, el formato binario de Simple Features que PostGIS también entiende.</p><p style="margin-top:14px"><b class="yes">Aquí se aplica así.</b> La carga a PostGIS usa un CSV con WKB hexadecimal, y E0 mide el costo del socket: 0,36 ms frente a 0,17 ms.</p></div>
+    <div class="card a" style="--d:4"><div class="tag">Semana 6 · DDL físico y DML</div><h3 class="mt2">DDL físico, DML e ingesta masiva</h3><p><b class="dk">Dato curioso.</b> El capítulo de DML e ingesta masiva contrasta el INSERT fila a fila con el formato COPY (la opción -D de shp2pgsql), mucho más rápido en cargas masivas.</p><p style="margin-top:14px"><b class="yes">Aquí se aplica así.</b> 2 279 533 edificios entran en 11,8 s con COPY y el GiST tarda 2,7 s más; DuckDB lee el GeoParquet sin esa etapa.</p></div>
   </div>
   <p class="small a" style="--d:5;margin-top:16px">Fuente: Rodríguez-Avellaneda (2026), <i>Bases de datos espaciales</i>, capítulos y programación del curso.</p>
-  <aside class="notes">Formato de la diapositiva: un dato curioso, lo aprendido en la clase y cómo se aplica en este proyecto. Semanas 1 y 2: Docker Compose, volúmenes y el servicio db-postgis (capítulo 13, despliegue Docker). Semana 3: arquitectura cliente-servidor, propiedades ACID, estándares OGC y WKB (capítulo 18). Semana 6: diseño físico DDL, TOAST, DML e ingesta masiva (capítulos 23 y 24). Las referencias del curso son el libro y repositorio de la asignatura (Rodríguez-Avellaneda, 2026).</aside>
+  <aside class="notes">Formato de la diapositiva: un dato curioso, lo aprendido en la clase y cómo se aplica en este proyecto. Semanas 1 y 2: Docker Compose, volúmenes y el servicio db-postgis (capítulo «Despliegue Docker y verificación de la base de datos»). Semana 3: arquitectura cliente-servidor frente a embebida in-process (incluye a DuckDB), propiedades ACID, estándares OGC, WKB, spatial_ref_sys y el registro idempotente de EPSG:9377 con ON CONFLICT (capítulo «Arquitectura de bases de datos espaciales y estándares OGC», que además relaciona el Tema 01 con esta sesión). Semana 6: diseño físico DDL, TOAST, caja envolvente e índices GiST (capítulo «Implementación física, DDL y catálogos espaciales») y DML, transacciones e ingesta masiva (capítulo «Manipulación de datos, transaccionalidad e ingesta masiva», donde COPY aparece como formato de volcado rápido frente a INSERT). Las referencias del curso son el libro y repositorio de la asignatura (Rodríguez-Avellaneda, 2026).</aside>
 </section>
 
 <!-- 34 · Clase II -->
@@ -895,12 +895,12 @@ pre.code{font:500 22px/1.55 var(--mono);background:rgba(0,0,0,.35);border:1px so
   <div class="kicker a">10 · Lo que vimos en clase · II</div>
   <h2 class="a" style="--d:1;font-size:54px">De la clase a la medición: <span class="grad">SQL espacial, índices y sistemas de referencia.</span></h2>
   <div class="bento mt2" style="grid-template-columns:repeat(3,1fr)">
-    <div class="card a" style="--d:2"><div class="tag">Semana 7 · cap. 28</div><h3 class="mt2">Spatial SQL y DE-9IM</h3><p><b class="dk">Dato curioso.</b> ST_Intersects es un predicado de la matriz DE-9IM: dos geometrías se intersecan si no son disjuntas (Egenhofer y Franzosa, 1991).</p><p style="margin-top:14px"><b class="yes">Aquí se aplica así.</b> E1 y E3 usan ST_Intersects con la geometría exacta en ambos motores; el bbox solo prefiltra, por eso las huellas coinciden.</p></div>
-    <div class="card a" style="--d:3"><div class="tag">Semana 8 · cap. 26</div><h3 class="mt2">Indexación GiST y optimización</h3><p><b class="dk">Dato curioso.</b> El índice GiST de PostGIS es un R-tree: filtra por caja envolvente y refina con la geometría exacta.</p><p style="margin-top:14px"><b class="yes">Aquí se aplica así.</b> EXPLAIN (ANALYZE, BUFFERS) mostró unos 4,7 MB de páginas en la ventana del 1 %; en DuckDB el plan marcó 6 / 45 grupos leídos.</p></div>
-    <div class="card a" style="--d:4"><div class="tag">CRS · cap. 18 y 23</div><h3 class="mt2">EPSG:9377 MAGNA-SIRGAS</h3><p><b class="dk">Dato curioso.</b> Una celda de 500 m no se define de forma uniforme en grados; hace falta un sistema métrico.</p><p style="margin-top:14px"><b class="yes">Aquí se aplica así.</b> La grilla de 4320 celdas se construyó en EPSG:9377 y se transformó a EPSG:4326; el taller calcula el área construida en 9377 (unas 1331 ha).</p></div>
+    <div class="card a" style="--d:2"><div class="tag">Semana 7 · Spatial SQL y DE-9IM</div><h3 class="mt2">Spatial SQL y DE-9IM</h3><p><b class="dk">Dato curioso.</b> ST_Intersects es un predicado construido sobre la matriz de intersecciones (Egenhofer y Franzosa, 1991), que el curso estudia como DE-9IM: dos geometrías se intersecan si no son disjuntas.</p><p style="margin-top:14px"><b class="yes">Aquí se aplica así.</b> E1 y E3 usan ST_Intersects con la geometría exacta en ambos motores; el bbox solo prefiltra, por eso las huellas coinciden.</p></div>
+    <div class="card a" style="--d:3"><div class="tag">Semanas 6-8 · GiST y planes</div><h3 class="mt2">Indexación GiST y EXPLAIN</h3><p><b class="dk">Dato curioso.</b> El índice GiST de PostGIS organiza un árbol R sobre la caja envolvente y el filtrado espacial se hace en dos etapas: caja (&amp;&amp;) y geometría exacta.</p><p style="margin-top:14px"><b class="yes">Aquí se aplica así.</b> EXPLAIN (ANALYZE, BUFFERS) mostró unos 4,7 MB de páginas en la ventana del 1 %; en DuckDB el plan marcó 6 / 45 grupos leídos.</p></div>
+    <div class="card a" style="--d:4"><div class="tag">CRS · Arquitectura y DDL físico</div><h3 class="mt2">EPSG:9377 MAGNA-SIRGAS</h3><p><b class="dk">Dato curioso.</b> Una celda de 500 m no se define de forma uniforme en grados; hace falta un sistema métrico.</p><p style="margin-top:14px"><b class="yes">Aquí se aplica así.</b> La grilla de 4320 celdas se construyó en EPSG:9377 y se transformó a EPSG:4326; el taller calcula el área construida en 9377 (unas 1331 ha).</p></div>
   </div>
   <p class="small a" style="--d:5;margin-top:16px">Fuente: Rodríguez-Avellaneda (2026), <i>Bases de datos espaciales</i>, capítulos y programación del curso.</p>
-  <aside class="notes">Semana 7: Spatial SQL y matriz DE-9IM (capítulo 28). Semana 8: indexación GiST, optimización de consultas y lectura de planes con EXPLAIN (programación de la semana 8; el uso de USING GIST aparece en el capítulo 26). El plan de PostgreSQL cuenta páginas de 8 KiB visitadas (shared hit + read); el de DuckDB informa Row Groups Scanned. Sistemas de referencia: EPSG:9377, MAGNA-SIRGAS Origen Nacional, es el sistema métrico oficial de Colombia y se registra en spatial_ref_sys si la versión de PROJ del contenedor no lo trae.</aside>
+  <aside class="notes">El índice GiST generaliza el árbol R (Guttman, 1984) sobre la infraestructura de árboles de búsqueda generalizados (Hellerstein et al., 1995). Semana 7: Spatial SQL y matriz DE-9IM (capítulo «Spatial SQL, matriz DE-9IM y vistas analíticas», que explica el filtrado en dos etapas con índice GiST y el operador &amp;&amp;). CREATE INDEX USING gist y la caja envolvente se desarrollan en «Implementación física, DDL y catálogos espaciales» (semana 6). La lectura de planes con EXPLAIN (ANALYZE, BUFFERS) figura en la programación de la semana 8 del syllabus, pero no se desarrolla en un capítulo del libro vigente; aquí se aplica como práctica del equipo. El plan de PostgreSQL cuenta páginas de 8 KiB visitadas (shared hit + read); el de DuckDB informa Row Groups Scanned. Sistemas de referencia: EPSG:9377, MAGNA-SIRGAS Origen Nacional, es el sistema métrico oficial de Colombia y se registra en spatial_ref_sys si la versión de PROJ del contenedor no lo trae.</aside>
 </section>
 
 <!-- 35 · Taller -->
@@ -952,7 +952,7 @@ pre.code{font:500 22px/1.55 var(--mono);background:rgba(0,0,0,.35);border:1px so
       <p class="small a" style="--d:2;margin-top:18px">Lo medido respalda <b>analiza</b> y <b>distribuye</b>. <b>Registra</b> es el terreno que no medimos: escritura concurrente, integridad y permisos.</p>
       <div class="row mt a" style="--d:3;gap:12px;flex-wrap:wrap">
         <span class="tag">Jesús Enrique Flores Riera</span>
-        <span class="tag">Raúl Andrés Posada</span>
+        <span class="tag">Raúl Andrés Posada Maldonado</span>
         <span class="tag">github.com/jf-floresriera/Proyecto_Bases_de_datos_espaciales</span>
       </div>
     </div>
