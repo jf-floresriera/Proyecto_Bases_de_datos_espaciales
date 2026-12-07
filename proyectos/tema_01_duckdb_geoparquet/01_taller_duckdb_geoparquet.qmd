@@ -10,9 +10,16 @@ format:
     embed-resources: true
     fig-cap-location: bottom
     tbl-cap-location: top
+  typst:
+    number-sections: true
+    papersize: a4
+    margin:
+      x: 2.2cm
+    citeproc: true
 execute:
   eval: false
 bibliography: references.bib
+csl: apa.csl
 jupyter: python3
 lang: es
 ---
@@ -271,7 +278,7 @@ COPY (
 """, [ZONA["xmin"], ZONA["ymin"], ZONA["xmax"], ZONA["ymax"]])
 
 con.sql("""
-SELECT decode(key) AS clave, left(decode(value), 120) AS valor
+SELECT decode(key) AS clave, left(decode(value), 60) AS valor
 FROM parquet_kv_metadata('datos_taller/edificios_zona.parquet')
 WHERE decode(key) = 'geo'
 """).show()
@@ -297,14 +304,15 @@ Cada fila es un grupo con su rango de `bbox.xmin`. Gracias al orden de Hilbert l
 ::: {.callout-important appearance="simple"}
 ## Resultado esperado de la escritura ordenada (*medido*)
 
-Metadatos `geo` (el valor se recorta a 120 caracteres):
+Metadatos `geo` (el valor se recorta a 60 caracteres):
 
 ```text
-┌─────────┬──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐
-│  clave  │                                                          valor                                                           │
-│ varchar │                                                         varchar                                                          │
-├─────────┼──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┤
-│ geo     │ {"version":"1.0.0","primary_column":"geometry","columns":{"geometry":{"encoding":"WKB","geometry_types":["Polygon","Mult │
+┌─────────┬──────────────────────────────────────────────────────┐
+│  clave  │                        valor                         │
+│ varchar │                       varchar                        │
+├─────────┼──────────────────────────────────────────────────────┤
+│ geo     │ {"version":"1.0.0","primary_column":"geometry","colu │
+└─────────┴──────────────────────────────────────────────────────┘
 └─────────┴──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
 ```
 

@@ -15,6 +15,12 @@ format:
     embed-resources: true
     fig-cap-location: bottom
     tbl-cap-location: top
+  typst:
+    number-sections: true
+    papersize: a4
+    margin:
+      x: 2.2cm
+    citeproc: true
 execute:
   echo: false
   warning: false
@@ -67,7 +73,13 @@ def tabla(df, cols, nombres, fmt):
     for c, f in fmt.items():
         out[c] = out[c].map(lambda v: f(v).replace(".", ",") if pd.notna(v) else "—")
     out.columns = nombres
-    cab = "| " + " | ".join(nombres) + " |\n|" + "|".join([":--"] + ["--:"] * (len(nombres) - 1)) + "|\n"
+    def ancho(i):
+        largo = max([len(str(nombres[i]))] + [len(str(v)) for v in out.iloc[:, i]])
+        return min(max(largo, 6), 34)
+    def numerica(i):
+        return all(str(v).replace(",", "").replace(" / ", "").replace("—", "0").replace(".", "").replace("%", "").isdigit() for v in out.iloc[:, i])
+    sep = "|" + "|".join(("-" * ancho(i) + ":") if numerica(i) else (":" + "-" * ancho(i)) for i in range(len(nombres))) + "|\n"
+    cab = "| " + " | ".join(nombres) + " |\n" + sep
     filas = "\n".join("| " + " | ".join(str(v) for v in f) + " |" for f in out.values)
     return Markdown(cab + filas)
 
@@ -183,19 +195,19 @@ El estudio sigue un diseño experimental comparativo y cuantitativo [@jain1991ar
 ```{mermaid}
 %%| label: fig-fases
 %%| fig-cap: "Fases del diseño experimental y artefactos que produce cada una."
-flowchart LR
-  F1["Fase 1<br/>Adquisición<br/>00_descargar_overture.py"] --> F2["Fase 2<br/>Preparación<br/>01_preparar_datos.py"]
-  F2 --> F3["Fase 3<br/>Línea base PostGIS<br/>02_cargar_postgis.py"]
-  F2 --> F4["Fase 4<br/>Medición E0–E4<br/>03_benchmark.py"]
+flowchart TD
+  F1["Fase 1<br/>Adquisición"] --> F2["Fase 2<br/>Preparación"]
+  F2 --> F3["Fase 3<br/>Línea base<br/>PostGIS"]
+  F2 --> F4["Fase 4<br/>Medición<br/>E0–E4"]
   F3 --> F4
-  F4 --> F5["Fase 5<br/>Análisis<br/>04_resumen_y_figuras.py"]
+  F4 --> F5["Fase 5<br/>Análisis"]
 ```
 
-1. **Adquisición.** Lectura remota de GeoParquet de Overture Maps (versión `2026-11-18.0`, fijada) restringida al recuadro de estudio.
-2. **Preparación.** Generación de las variantes de datos que aíslan cada factor: GeoParquet ordenado por Hilbert, GeoParquet en orden pseudoaleatorio, tabla DuckDB con R-tree y grilla de 500 m construida en EPSG:9377.
-3. **Línea base.** Ingesta masiva en PostGIS con `COPY`, índices GiST y `VACUUM ANALYZE`.
-4. **Medición.** Ejecución de los experimentos E0 a E4 con el protocolo de la @sec-protocolo.
-5. **Análisis.** Resumen estadístico, verificación de equivalencia de resultados y figuras.
+1. **Adquisición** (`00_descargar_overture.py`). Lectura remota de GeoParquet de Overture Maps (versión `2026-11-18.0`, fijada) restringida al recuadro de estudio.
+2. **Preparación** (`01_preparar_datos.py`). Generación de las variantes de datos que aíslan cada factor: GeoParquet ordenado por Hilbert, GeoParquet en orden pseudoaleatorio, tabla DuckDB con R-tree y grilla de 500 m construida en EPSG:9377.
+3. **Línea base** (`02_cargar_postgis.py`). Ingesta masiva en PostGIS con `COPY`, índices GiST y `VACUUM ANALYZE`.
+4. **Medición** (`03_benchmark.py`). Ejecución de los experimentos E0 a E4 con el protocolo de la @sec-protocolo.
+5. **Análisis** (`04_resumen_y_figuras.py`). Resumen estadístico, verificación de equivalencia de resultados y figuras.
 
 ### Datos
 

@@ -63,6 +63,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 div.csl-bib-body { }
 div.csl-entry {
 clear: both;
+margin-bottom: 0em;
 }
 .hanging-indent div.csl-entry {
 margin-left:2em;
@@ -2264,7 +2265,7 @@ vertical-align: -.125em;
   <li><a href="#sec-plan-b" id="toc-sec-plan-b" class="nav-link" data-scroll-target="#sec-plan-b"><span class="header-section-number">11</span> Plan B: conexión lenta o sin acceso a S3</a></li>
   <li><a href="#referencias" id="toc-referencias" class="nav-link" data-scroll-target="#referencias">Referencias</a></li>
   </ul>
-</nav>
+<div class="quarto-alternate-formats"><h2>Otros formatos</h2><ul><li><a href="01_taller_duckdb_geoparquet.pdf"><i class="bi bi-file-pdf"></i>Typst</a></li></ul></div></nav>
 </div>
 <main class="content" id="quarto-document-content" tabindex="-1">
 
@@ -2298,9 +2299,9 @@ vertical-align: -.125em;
 <h2 data-number="1" class="anchored" data-anchor-id="propósito-y-resultados-de-aprendizaje"><span class="header-section-number">1</span> Propósito y resultados de aprendizaje</h2>
 <p>Este laboratorio guiado (Bloque 2, 60 minutos) lleva a la cohorte por el ciclo completo de un dato espacial nativo de nube: se consulta en Amazon S3 sin descargarlo, se ingiere en PostGIS y se analiza con los dos motores bajo un mismo protocolo de medición. Al terminar, cada participante habrá:</p>
 <ol type="1">
-<li>Consultado GeoParquet remoto con DuckDB y comprobado el empuje de predicados (<em>predicate pushdown</em>) sobre la columna <code>bbox</code> <span class="citation" data-cites="geoparquet2024spec">(<a href="#ref-geoparquet2024spec" role="doc-biblioref">Open Geospatial Consortium 2024</a>)</span>.</li>
+<li>Consultado GeoParquet remoto con DuckDB y comprobado el empuje de predicados (<em>predicate pushdown</em>) sobre la columna <code>bbox</code> <span class="citation" data-cites="geoparquet2024spec">(<a href="#ref-geoparquet2024spec" role="doc-biblioref">Open Geospatial Consortium, 2024</a>)</span>.</li>
 <li>Escrito un GeoParquet ordenado por la curva de Hilbert y verificado sus metadatos <code>geo</code>.</li>
-<li>Ejecutado una ingesta masiva en PostGIS con <code>COPY</code> y construido el índice GiST <span class="citation" data-cites="hellerstein1995gist">(<a href="#ref-hellerstein1995gist" role="doc-biblioref">Hellerstein et al. 1995</a>)</span>.</li>
+<li>Ejecutado una ingesta masiva en PostGIS con <code>COPY</code> y construido el índice GiST <span class="citation" data-cites="hellerstein1995gist">(<a href="#ref-hellerstein1995gist" role="doc-biblioref">Hellerstein et al., 1995</a>)</span>.</li>
 <li>Comparado el mismo SQL espacial en ambos motores con calentamiento, repeticiones y verificación de resultados.</li>
 <li>Consultado PostGIS desde DuckDB (<code>ATTACH</code>) para combinar la cartografía oficial del curso con datos abiertos.</li>
 </ol>
@@ -2373,7 +2374,7 @@ Tabla 1: Distribución del tiempo del laboratorio
 </section>
 <section id="metodología-de-trabajo-en-el-aula" class="level2" data-number="3">
 <h2 data-number="3" class="anchored" data-anchor-id="metodología-de-trabajo-en-el-aula"><span class="header-section-number">3</span> Metodología de trabajo en el aula</h2>
-<p>El taller reproduce a escala reducida el diseño experimental del informe (<a href="#tbl-protocolo-taller" class="quarto-xref">Tabla 2</a>). Cada consulta se ejecuta primero una vez para calentar la caché y luego cinco veces; se registra la mediana. Antes de comparar tiempos se verifica que ambos motores devuelven el mismo resultado: una comparación de rendimiento entre consultas que no son equivalentes no tiene validez <span class="citation" data-cites="raasveldt2018fair">(<a href="#ref-raasveldt2018fair" role="doc-biblioref">Raasveldt et al. 2018</a>)</span>.</p>
+<p>El taller reproduce a escala reducida el diseño experimental del informe (<a href="#tbl-protocolo-taller" class="quarto-xref">Tabla 2</a>). Cada consulta se ejecuta primero una vez para calentar la caché y luego cinco veces; se registra la mediana. Antes de comparar tiempos se verifica que ambos motores devuelven el mismo resultado: una comparación de rendimiento entre consultas que no son equivalentes no tiene validez <span class="citation" data-cites="raasveldt2018fair">(<a href="#ref-raasveldt2018fair" role="doc-biblioref">Raasveldt et al., 2018</a>)</span>.</p>
 <div id="tbl-protocolo-taller" class="quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-float-tbl figure">
 <figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-protocolo-taller-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
@@ -2538,7 +2539,7 @@ PostGIS (&#39;3.x.y ...&#39;, &#39;sig_db_unal&#39;)</code></pre>
 <h2 data-number="5" class="anchored" data-anchor-id="momento-a-geoparquet-en-la-nube"><span class="header-section-number">5</span> Momento A: GeoParquet en la nube</h2>
 <section id="versión-fija-de-overture-maps" class="level3" data-number="5.1">
 <h3 data-number="5.1" class="anchored" data-anchor-id="versión-fija-de-overture-maps"><span class="header-section-number">5.1</span> Versión fija de Overture Maps</h3>
-<p>Overture Maps publica el mapa abierto del planeta como GeoParquet en Amazon S3 y libera una versión nueva cada mes <span class="citation" data-cites="overture2026buildings">(<a href="#ref-overture2026buildings" role="doc-biblioref">Overture Maps Foundation 2026</a>)</span>. Para que los resultados del aula sean comparables con los del informe, se fija la versión.</p>
+<p>Overture Maps publica el mapa abierto del planeta como GeoParquet en Amazon S3 y libera una versión nueva cada mes <span class="citation" data-cites="overture2026buildings">(<a href="#ref-overture2026buildings" role="doc-biblioref">Overture Maps Foundation, 2026</a>)</span>. Para que los resultados del aula sean comparables con los del informe, se fija la versión.</p>
 <div id="setup-version-overture" class="cell" data-execution_count="3">
 <details open class="code-fold">
 <summary>Código</summary>
@@ -2640,7 +2641,7 @@ PostGIS (&#39;3.x.y ...&#39;, &#39;sig_db_unal&#39;)</code></pre>
 </section>
 <section id="escritura-de-un-geoparquet-ordenado-por-la-curva-de-hilbert" class="level3" data-number="5.4">
 <h3 data-number="5.4" class="anchored" data-anchor-id="escritura-de-un-geoparquet-ordenado-por-la-curva-de-hilbert"><span class="header-section-number">5.4</span> Escritura de un GeoParquet ordenado por la curva de Hilbert</h3>
-<p>El empuje de predicados solo funciona si cada grupo de filas cubre una zona compacta. Ordenar por la curva de Hilbert deja juntos en el archivo los edificios que están juntos en el mapa <span class="citation" data-cites="hilbert1891 kamel1994hilbert">(<a href="#ref-hilbert1891" role="doc-biblioref">Hilbert 1891</a>; <a href="#ref-kamel1994hilbert" role="doc-biblioref">Kamel y Faloutsos 1994</a>)</span>.</p>
+<p>El empuje de predicados solo funciona si cada grupo de filas cubre una zona compacta. Ordenar por la curva de Hilbert deja juntos en el archivo los edificios que están juntos en el mapa <span class="citation" data-cites="hilbert1891 kamel1994hilbert">(<a href="#ref-hilbert1891" role="doc-biblioref">Hilbert, 1891</a>; <a href="#ref-kamel1994hilbert" role="doc-biblioref">Kamel &amp; Faloutsos, 1994</a>)</span>.</p>
 <div id="export-geoparquet-hilbert" class="cell" data-execution_count="6">
 <details open class="code-fold">
 <summary>Código</summary>
@@ -2653,7 +2654,7 @@ PostGIS (&#39;3.x.y ...&#39;, &#39;sig_db_unal&#39;)</code></pre>
 <span id="cb10-7"><a href="#cb10-7" aria-hidden="true" tabindex="-1"></a><span class="st">&quot;&quot;&quot;</span>, [ZONA[<span class="st">&quot;xmin&quot;</span>], ZONA[<span class="st">&quot;ymin&quot;</span>], ZONA[<span class="st">&quot;xmax&quot;</span>], ZONA[<span class="st">&quot;ymax&quot;</span>]])</span>
 <span id="cb10-8"><a href="#cb10-8" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb10-9"><a href="#cb10-9" aria-hidden="true" tabindex="-1"></a>con.sql(<span class="st">&quot;&quot;&quot;</span></span>
-<span id="cb10-10"><a href="#cb10-10" aria-hidden="true" tabindex="-1"></a><span class="st">SELECT decode(key) AS clave, left(decode(value), 120) AS valor</span></span>
+<span id="cb10-10"><a href="#cb10-10" aria-hidden="true" tabindex="-1"></a><span class="st">SELECT decode(key) AS clave, left(decode(value), 60) AS valor</span></span>
 <span id="cb10-11"><a href="#cb10-11" aria-hidden="true" tabindex="-1"></a><span class="st">FROM parquet_kv_metadata(&#39;datos_taller/edificios_zona.parquet&#39;)</span></span>
 <span id="cb10-12"><a href="#cb10-12" aria-hidden="true" tabindex="-1"></a><span class="st">WHERE decode(key) = &#39;geo&#39;</span></span>
 <span id="cb10-13"><a href="#cb10-13" aria-hidden="true" tabindex="-1"></a><span class="st">&quot;&quot;&quot;</span>).show()</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
@@ -2683,12 +2684,13 @@ PostGIS (&#39;3.x.y ...&#39;, &#39;sig_db_unal&#39;)</code></pre>
 </div>
 </div>
 <div class="callout-body-container callout-body">
-<p>Metadatos <code>geo</code> (el valor se recorta a 120 caracteres):</p>
-<pre class="text"><code>┌─────────┬──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐
-│  clave  │                                                          valor                                                           │
-│ varchar │                                                         varchar                                                          │
-├─────────┼──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┤
-│ geo     │ {&quot;version&quot;:&quot;1.0.0&quot;,&quot;primary_column&quot;:&quot;geometry&quot;,&quot;columns&quot;:{&quot;geometry&quot;:{&quot;encoding&quot;:&quot;WKB&quot;,&quot;geometry_types&quot;:[&quot;Polygon&quot;,&quot;Mult │
+<p>Metadatos <code>geo</code> (el valor se recorta a 60 caracteres):</p>
+<pre class="text"><code>┌─────────┬──────────────────────────────────────────────────────┐
+│  clave  │                        valor                         │
+│ varchar │                       varchar                        │
+├─────────┼──────────────────────────────────────────────────────┤
+│ geo     │ {&quot;version&quot;:&quot;1.0.0&quot;,&quot;primary_column&quot;:&quot;geometry&quot;,&quot;colu │
+└─────────┴──────────────────────────────────────────────────────┘
 └─────────┴──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘</code></pre>
 <p>Grupos de filas del archivo ordenado por Hilbert (12 grupos; <code>ROW_GROUP_SIZE 10000</code> se materializa en grupos de 10 240 filas porque DuckDB trabaja en bloques que son múltiplos de 2048):</p>
 <pre class="text"><code>┌──────────────┬────────────────────┬────────────┬────────────┐
@@ -2999,7 +3001,7 @@ Figura 2: Latencia mediana de E1 por tamaño de ventana en el estudio completo 
 </section>
 <section id="consulta-2-agregación-por-clase-con-área-métrica" class="level3" data-number="7.2">
 <h3 data-number="7.2" class="anchored" data-anchor-id="consulta-2-agregación-por-clase-con-área-métrica"><span class="header-section-number">7.2</span> Consulta 2: agregación por clase con área métrica</h3>
-<p>La segunda pregunta recorre todos los registros: cuántos edificios hay por clase y cuánta área ocupan. Es una consulta analítica (OLAP), el terreno del almacenamiento columnar <span class="citation" data-cites="abadi2013column">(<a href="#ref-abadi2013column" role="doc-biblioref">Abadi et al. 2013</a>)</span>.</p>
+<p>La segunda pregunta recorre todos los registros: cuántos edificios hay por clase y cuánta área ocupan. Es una consulta analítica (OLAP), el terreno del almacenamiento columnar <span class="citation" data-cites="abadi2013column">(<a href="#ref-abadi2013column" role="doc-biblioref">Abadi et al., 2013</a>)</span>.</p>
 <p>La consulta de PostGIS usa EPSG:9377, registrado en <code>spatial_ref_sys</code> durante el Momento B si el catálogo no lo traía.</p>
 <div id="query-agregacion-dos-motores" class="cell" data-execution_count="13">
 <details open class="code-fold">
@@ -3162,7 +3164,7 @@ Figura 4: Datos leídos en la ventana del 1 % según <code>EXPLAIN ANALYZE</cod
 </section>
 <section id="momento-d-postgis-registra-duckdb-analiza" class="level2" data-number="8">
 <h2 data-number="8" class="anchored" data-anchor-id="momento-d-postgis-registra-duckdb-analiza"><span class="header-section-number">8</span> Momento D: PostGIS registra, DuckDB analiza</h2>
-<p>DuckDB puede conectarse a PostgreSQL como una base más (<code>ATTACH</code>) y leer sus tablas sin copiarlas <span class="citation" data-cites="duckdb2026postgres">(<a href="#ref-duckdb2026postgres" role="doc-biblioref">DuckDB Foundation 2026</a>)</span>. Aquí se cruza la tabla cargada en el momento B con la división político-administrativa oficial del curso (<code>divpol.municipios</code>, en SRID 21892) y el resultado se publica como GeoParquet. La conexión se abre en modo de solo lectura: DuckDB analiza y PostGIS sigue siendo el dueño de los datos.</p>
+<p>DuckDB puede conectarse a PostgreSQL como una base más (<code>ATTACH</code>) y leer sus tablas sin copiarlas <span class="citation" data-cites="duckdb2026postgres">(<a href="#ref-duckdb2026postgres" role="doc-biblioref">DuckDB Foundation, 2026</a>)</span>. Aquí se cruza la tabla cargada en el momento B con la división político-administrativa oficial del curso (<code>divpol.municipios</code>, en SRID 21892) y el resultado se publica como GeoParquet. La conexión se abre en modo de solo lectura: DuckDB analiza y PostGIS sigue siendo el dueño de los datos.</p>
 <div id="setup-attach-postgis" class="cell" data-execution_count="15">
 <details open class="code-fold">
 <summary>Código</summary>
@@ -3421,30 +3423,30 @@ Figura 6: Latencia mediana de ordenar por Hilbert y escribir los 2,28 M de geom
 </section>
 <section id="referencias" class="level2 unnumbered">
 <h2 class="unnumbered anchored" data-anchor-id="referencias">Referencias</h2>
-<div id="refs" class="references csl-bib-body hanging-indent" role="list">
+<div id="refs" class="references csl-bib-body hanging-indent" data-entry-spacing="0" data-line-spacing="2" role="list">
 <div id="ref-abadi2013column" class="csl-entry" role="listitem">
-Abadi, Daniel, Peter Boncz, Stavros Harizopoulos, Stratos Idreos, y Samuel Madden. 2013. <span>«The Design and Implementation of Modern Column-Oriented Database Systems»</span>. <em>Foundations and Trends in Databases</em> 5 (3): 197-280. <a href="https://doi.org/10.1561/1900000024">https://doi.org/10.1561/1900000024</a>.
+Abadi, D., Boncz, P., Harizopoulos, S., Idreos, S., &amp; Madden, S. (2013). The Design and Implementation of Modern Column-Oriented Database Systems. <em>Foundations and Trends in Databases</em>, <em>5</em>(3), 197-280. <a href="https://doi.org/10.1561/1900000024">https://doi.org/10.1561/1900000024</a>
 </div>
 <div id="ref-duckdb2026postgres" class="csl-entry" role="listitem">
-DuckDB Foundation. 2026. <em>PostgreSQL extension documentation</em>. <a href="https://duckdb.org/docs/stable/core_extensions/postgres" class="uri">Https://duckdb.org/docs/stable/core_extensions/postgres</a>.
+DuckDB Foundation. (2026). <em>PostgreSQL extension documentation</em>. <a href="https://duckdb.org/docs/stable/core_extensions/postgres" class="uri">https://duckdb.org/docs/stable/core_extensions/postgres</a>.
 </div>
 <div id="ref-hellerstein1995gist" class="csl-entry" role="listitem">
-Hellerstein, Joseph M., Jeffrey F. Naughton, y Avi Pfeffer. 1995. <span>«Generalized Search Trees for Database Systems»</span>. <em>Proceedings of the 21st International Conference on Very Large Data Bases (VLDB ’95)</em>, 562-73.
+Hellerstein, J. M., Naughton, J. F., &amp; Pfeffer, A. (1995). Generalized Search Trees for Database Systems. <em>Proceedings of the 21st International Conference on Very Large Data Bases (VLDB ’95)</em>, 562-573.
 </div>
 <div id="ref-hilbert1891" class="csl-entry" role="listitem">
-Hilbert, David. 1891. <span>«Ueber die stetige Abbildung einer Line auf ein Fl<span>ä</span>chenst<span>ü</span>ck»</span>. <em>Mathematische Annalen</em> 38 (3): 459-60. <a href="https://doi.org/10.1007/BF01199431">https://doi.org/10.1007/BF01199431</a>.
+Hilbert, D. (1891). Ueber die stetige Abbildung einer Line auf ein Fl<span>ä</span>chenst<span>ü</span>ck. <em>Mathematische Annalen</em>, <em>38</em>(3), 459-460. <a href="https://doi.org/10.1007/BF01199431">https://doi.org/10.1007/BF01199431</a>
 </div>
 <div id="ref-kamel1994hilbert" class="csl-entry" role="listitem">
-Kamel, Ibrahim, y Christos Faloutsos. 1994. <span>«Hilbert <span>R</span>-tree: An Improved <span>R</span>-tree using Fractals»</span>. <em>Proceedings of the 20th International Conference on Very Large Data Bases (VLDB ’94)</em>, 500-509.
+Kamel, I., &amp; Faloutsos, C. (1994). Hilbert <span>R</span>-tree: An Improved <span>R</span>-tree using Fractals. <em>Proceedings of the 20th International Conference on Very Large Data Bases (VLDB ’94)</em>, 500-509.
 </div>
 <div id="ref-geoparquet2024spec" class="csl-entry" role="listitem">
-Open Geospatial Consortium. 2024. <em><span>GeoParquet</span> specification, version 1.1.0</em>. <a href="https://geoparquet.org/releases/v1.1.0/" class="uri">Https://geoparquet.org/releases/v1.1.0/</a>.
+Open Geospatial Consortium. (2024). <em><span>GeoParquet</span> specification, version 1.1.0</em>. <a href="https://geoparquet.org/releases/v1.1.0/" class="uri">https://geoparquet.org/releases/v1.1.0/</a>.
 </div>
 <div id="ref-overture2026buildings" class="csl-entry" role="listitem">
-Overture Maps Foundation. 2026. <em>Overture Maps buildings theme, release 2026-11-18.0</em>. <a href="https://docs.overturemaps.org/guides/buildings/" class="uri">Https://docs.overturemaps.org/guides/buildings/</a>.
+Overture Maps Foundation. (2026). <em>Overture Maps buildings theme, release 2026-11-18.0</em>. <a href="https://docs.overturemaps.org/guides/buildings/" class="uri">https://docs.overturemaps.org/guides/buildings/</a>.
 </div>
 <div id="ref-raasveldt2018fair" class="csl-entry" role="listitem">
-Raasveldt, Mark, Pedro Holanda, Tim Gubner, y Hannes Mühleisen. 2018. <span>«Fair Benchmarking Considered Difficult: Common Pitfalls in Database Performance Testing»</span>. <em>Proceedings of the Workshop on Testing Database Systems (DBTest ’18)</em>, 1-6. <a href="https://doi.org/10.1145/3209950.3209955">https://doi.org/10.1145/3209950.3209955</a>.
+Raasveldt, M., Holanda, P., Gubner, T., &amp; Mühleisen, H. (2018). Fair Benchmarking Considered Difficult: Common Pitfalls in Database Performance Testing. <em>Proceedings of the Workshop on Testing Database Systems (DBTest ’18)</em>, 1-6. <a href="https://doi.org/10.1145/3209950.3209955">https://doi.org/10.1145/3209950.3209955</a>
 </div>
 </div>
 </section>
