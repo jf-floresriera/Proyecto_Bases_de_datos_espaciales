@@ -53,9 +53,25 @@ Evaluar experimentalmente cuándo un motor analítico columnar embebido (**DuckD
 
 | | Hipótesis | Experimento |
 | :-- | :-- | :-- |
-| **H1** | Para ventanas pequeñas (1 % del área) el índice GiST es competitivo o superior; al crecer la ventana y en agregaciones sin filtro espacial, DuckDB supera a PostGIS. | E1, E2 |
-| **H2** | El filtro sobre la columna `bbox` reduce latencia y bytes leídos solo si el archivo está ordenado espacialmente (curva de Hilbert). | E1 ordenado frente a sin orden |
-| **H3** | Reducir `memory_limit` por debajo del conjunto de trabajo aumenta la latencia del cruce espacial por desborde a disco, hasta producir errores de memoria. | E3 y barrido de 1, 5 y 10 millones |
+| **H1** | En ventanas espaciales pequeñas, PostGIS con índice GiST compite o gana; en ventanas grandes y en agregaciones, gana DuckDB. | E1, E2, E3 |
+| **H2** | El filtro sobre `bbox` solo reduce la lectura si el GeoParquet está ordenado espacialmente (curva de Hilbert). | E1 |
+| **H3** | Por debajo de la memoria que necesita una operación, DuckDB desborda a disco y su latencia crece hasta fallar. | E3, E4 |
+
+### Resultados principales
+
+Medidos sobre **2 279 533 edificios de Overture Maps en Bogotá** (versión `2026-11-18.0`), con ambos motores en el mismo contenedor (4 CPU, 6 GB). Todas las consultas comparadas devolvieron la misma huella de resultado. Los valores salen de [`resultados/resumen.csv`](proyectos/tema_01_duckdb_geoparquet/resultados/resumen.csv).
+
+| Experimento | Opción más rápida | Comparada con | Relación |
+| :-- | :-- | :-- | --: |
+| E1 · ventana del 1 % | DuckDB, GeoParquet ordenado + `bbox`: 24 ms | PostGIS con GiST: 37 ms | 1,6 × |
+| E1 · ventana del 50 % | DuckDB, GeoParquet ordenado + `bbox`: 298 ms | PostGIS con GiST: 478 ms | 1,6 × |
+| E1 · efecto del orden (ventana del 1 %) | GeoParquet ordenado: 24 ms, 6 de 45 grupos leídos | GeoParquet desordenado: 172 ms, 45 de 45 grupos | 7,3 × |
+| E2 · agregación por clase | DuckDB sobre GeoParquet: 16 ms | PostGIS: 125 ms | 7,8 × |
+| E3 · cruce edificios × grilla de 500 m | DuckDB (2 GB): 1,0 s | PostGIS con GiST: 6,9 s | 6,9 × |
+| Almacenamiento de los mismos datos | GeoParquet ordenado: 189 MB | PostGIS, tabla + índices: 806 MB | 4,3 × |
+| E4 · ordenar y escribir en DuckDB | `memory_limit` 2 GB: 0,83 s | `memory_limit` 256 MB: 3,59 s | 4,3 × (con 128 MB falla) |
+
+Interpretación completa en el [informe](proyectos/tema_01_duckdb_geoparquet/01_informe_duckdb_geoparquet.qmd) y, para estudiar la exposición, en la [guía de estudio](proyectos/tema_01_duckdb_geoparquet/guia_estudio_exposicion.html).
 
 <img src="assets/readme/divider.svg" alt="" width="100%">
 
@@ -79,8 +95,40 @@ Estructura exigida por la guía del curso (`proyectos/tema_XX_[nombre_tema]/`):
 | [`presentacion/index.html`](proyectos/tema_01_duckdb_geoparquet/presentacion/index.html) | Presentación interactiva HTML5 autocontenida (28 diapositivas animadas; flechas, rueda o botones; tecla N para notas del expositor) |
 | [`01_taller_duckdb_geoparquet.qmd`](proyectos/tema_01_duckdb_geoparquet/01_taller_duckdb_geoparquet.qmd) | Guía ejecutable paso a paso del bloque 2 |
 | [`references.bib`](proyectos/tema_01_duckdb_geoparquet/references.bib) | Literatura técnica y científica citada |
+| [`taller_en_clase.html`](proyectos/tema_01_duckdb_geoparquet/taller_en_clase.html) | Taller autocontenido con resultados esperados, figuras y preguntas reflexivas, listo para usar en el aula |
+| [`guia_estudio_exposicion.html`](proyectos/tema_01_duckdb_geoparquet/guia_estudio_exposicion.html) | Guion de estudio de la exposición: conceptos, explicación de cada gráfica y preguntas probables |
+| [`resultados/`](proyectos/tema_01_duckdb_geoparquet/resultados/) | Mediciones (`benchmark.csv`, `resumen.csv`), planes de ejecución y figuras del informe |
 
-### Código del experimento
+### Banco de pruebas validado
+
+Las mediciones del informe se produjeron con el banco de pruebas que vive junto a los documentos, en [`proyectos/tema_01_duckdb_geoparquet/`](proyectos/tema_01_duckdb_geoparquet/): un único contenedor con PostGIS y DuckDB, que ejecutan las consultas de forma secuencial con los mismos límites de CPU y memoria.
+
+| Archivo | Qué hace |
+| :-- | :-- |
+| [`Dockerfile`](proyectos/tema_01_duckdb_geoparquet/Dockerfile) · [`docker-compose.yml`](proyectos/tema_01_duckdb_geoparquet/docker-compose.yml) | Contenedor `tema01_bench` (PostGIS 17-3.5, Python 3.12, DuckDB 2.0.1) con 4 CPU y 6 GB |
+| [`scripts/00_descargar_overture.py`](proyectos/tema_01_duckdb_geoparquet/scripts/00_descargar_overture.py) | Fase 1: edificios de Overture Maps (S3) para el recuadro de Bogotá |
+| [`scripts/01_preparar_datos.py`](proyectos/tema_01_duckdb_geoparquet/scripts/01_preparar_datos.py) | Fase 2: GeoParquet ordenado por Hilbert, desordenado, tabla DuckDB con R-tree y grilla de 500 m |
+| [`scripts/02_cargar_postgis.py`](proyectos/tema_01_duckdb_geoparquet/scripts/02_cargar_postgis.py) | Fase 3: ingesta en PostGIS con `COPY` e índices GiST |
+| [`scripts/03_benchmark.py`](proyectos/tema_01_duckdb_geoparquet/scripts/03_benchmark.py) | Fase 4: experimentos E0 a E4 |
+| [`scripts/04_resumen_y_figuras.py`](proyectos/tema_01_duckdb_geoparquet/scripts/04_resumen_y_figuras.py) | Fase 5: resumen, verificación de equivalencia y figuras |
+
+Para reproducirlo, desde la carpeta del proyecto:
+
+```bash
+cd proyectos/tema_01_duckdb_geoparquet
+docker compose up -d --build
+docker exec tema01_bench python scripts/00_descargar_overture.py
+docker exec tema01_bench python scripts/01_preparar_datos.py
+docker exec tema01_bench python scripts/02_cargar_postgis.py
+docker exec tema01_bench python scripts/03_benchmark.py --reps 5
+docker exec tema01_bench python scripts/04_resumen_y_figuras.py
+```
+
+Los datos derivados (`datos/`, cerca de 2 GB) no se versionan: se regeneran con los dos primeros scripts.
+
+### Diseño ampliado (en el nivel superior del repositorio)
+
+El nivel superior contiene un diseño más amplio, previsto antes de medir: servicios separados `db-postgis` y `lab`, índice BRIN, el barrido sintético de 1, 5 y 10 millones de polígonos y el monitor de `docker stats`. Ese diseño no se ejecutó para el informe y queda como trabajo futuro; sus resultados no se reportan.
 
 | Archivo | Qué hace |
 | :-- | :-- |
@@ -98,6 +146,8 @@ Estructura exigida por la guía del curso (`proyectos/tema_XX_[nombre_tema]/`):
 <img src="assets/readme/divider.svg" alt="" width="100%">
 
 ## Instalación en Linux, macOS y Windows
+
+> Los pasos de esta sección levantan el entorno del nivel superior del repositorio. Para reproducir las mediciones del informe, véase [Ejecución del experimento](#ejecución-del-experimento).
 
 Todo el experimento corre dentro de contenedores, de modo que el sistema anfitrión solo necesita **Git**, **Docker** y, para compilar los documentos, **Quarto**. Los comandos se escriben en la terminal integrada de Visual Studio Code.
 
@@ -166,20 +216,19 @@ psql -h localhost -p 5433 -U bde -d bde_t01
 
 ## Ejecución del experimento
 
-Los mismos comandos funcionan en los tres sistemas, porque se ejecutan dentro del contenedor `lab`:
+Las mediciones del informe se reproducen con el [banco de pruebas validado](#banco-de-pruebas-validado), que se levanta desde la carpeta del proyecto. Los comandos son los mismos en Linux, macOS y Windows, porque se ejecutan dentro del contenedor:
 
 ```bash
-docker compose exec lab python scripts/01_preparar_datos.py                 # Overture Maps (Bogotá)
-docker compose exec lab python scripts/02_cargar_postgis.py
-docker compose exec lab python scripts/03_benchmark.py --reps 5
-docker compose exec lab python scripts/04_graficas.py
+cd proyectos/tema_01_duckdb_geoparquet
+docker compose up -d --build
+docker exec tema01_bench python scripts/00_descargar_overture.py   # Overture Maps (Bogotá)
+docker exec tema01_bench python scripts/01_preparar_datos.py
+docker exec tema01_bench python scripts/02_cargar_postgis.py
+docker exec tema01_bench python scripts/03_benchmark.py --reps 5
+docker exec tema01_bench python scripts/04_resumen_y_figuras.py
 ```
 
-Sin conexión, o para el barrido de volumen de la pregunta 2:
-
-```bash
-docker compose exec lab python scripts/01_preparar_datos.py --fuente sintetico --n 5000000
-```
+La imagen de PostGIS solo existe para `amd64`: en equipos con Apple Silicon corre emulada, para ambos motores por igual. Por eso los tiempos absolutos son mayores que en hardware nativo y la comparación válida es la relativa.
 
 Compilación de los documentos Quarto:
 
@@ -198,22 +247,24 @@ quarto render proyectos/tema_01_duckdb_geoparquet/01_informe_duckdb_geoparquet.q
 | Rigor teórico (20 %) | Marco teórico del informe: almacenamiento columnar, ejecución vectorizada, GeoParquet 1.1 y `bbox`, GiST/R-tree y fracción de grupos de filas podados, con citas en [`references.bib`](proyectos/tema_01_duckdb_geoparquet/references.bib) |
 | Implementación y taller (25 %) | Scripts modulares, entorno Docker idéntico para la cohorte y guía del taller cronometrada a 60 minutos |
 | Perfilamiento de rendimiento (25 %) | Latencia, CPU, RSS, lecturas de E/S, `EXPLAIN (ANALYZE, BUFFERS)` y `docker stats`; mediana e IQR de cinco repeticiones; auditoría de que ambos motores devuelven el mismo resultado |
-| Reproducibilidad (15 %) | Historial de commits progresivo, dependencias fijadas, datos abiertos (Overture Maps) y modo sintético con semilla fija |
+| Reproducibilidad (15 %) | Historial de commits progresivo, dependencias fijadas, versión de Overture Maps fijada (`2026-11-18.0`) y contenedor con límites de recursos declarados |
 | Estándares Quarto (15 %) | Opciones `#\|` y `--\|`, etiquetas `kebab-case` con prefijos `setup-`, `docker-`, `ddl-`, `dml-`, `query-`, `audit-`, `export-`; referencias `@tbl-`, `@fig-`, `@eq-` y citas BibTeX |
 
 ### Estado
 
 - [x] Entorno Docker, scripts y documentos Quarto redactados
 - [x] Compatibilidad documentada para Linux, macOS y Windows
-- [ ] Ejecución del benchmark en el equipo de referencia
-- [ ] Barrido de volumen (1, 5 y 10 millones de registros)
-- [ ] Tablas, figuras, discusión y conclusiones del informe con los valores medidos
+- [x] Benchmark E0 a E4 ejecutado sobre 2 279 533 edificios de Bogotá, con verificación de equivalencia de resultados
+- [x] Informe con revisión de literatura, resultados, discusión y conclusiones con los valores medidos
+- [x] Presentación interactiva con resultados, discusión y relación con los contenidos del curso
+- [x] Taller con resultados esperados y guía de estudio de la exposición
 - [ ] Ensayo cronometrado del taller desde un clon limpio
+- [ ] Trabajo futuro: BRIN, barrido de volumen sintético y medición en frío sobre hardware `amd64` nativo
 
 ## Datos abiertos
 
-* [Overture Maps Foundation](https://docs.overturemaps.org/getting-data/duckdb), tema `buildings`, consultado directamente en `s3://overturemaps-us-west-2/`. La versión usada queda registrada en la salida de `01_preparar_datos.py`.
-* Modo sintético con semilla fija para reproducir el barrido de volumen sin red.
+* [Overture Maps Foundation](https://docs.overturemaps.org/getting-data/duckdb), tema `buildings`, consultado directamente en `s3://overturemaps-us-west-2/`. La versión usada es `2026-11-18.0`.
+* Plan B sin red para el taller: [`datos_taller/edificios_zona_plan_b.parquet`](proyectos/tema_01_duckdb_geoparquet/datos_taller/edificios_zona_plan_b.parquet) (117 895 edificios de Teusaquillo y Chapinero).
 
 ## Antecedentes
 
