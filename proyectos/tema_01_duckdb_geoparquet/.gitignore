@@ -1,0 +1,13 @@
+# Datos voluminosos: se regeneran con scripts/00_descargar_overture.py y scripts/01_preparar_datos.py
+datos/
+
+# Salidas temporales del taller (el archivo del Plan B sí se versiona)
+datos_taller/*
+!datos_taller/edificios_zona_plan_b.parquet
+
+# Renderizados individuales de Quarto (los HTML entregables se versionan de forma explícita)
+*.html
+*_files/
+!presentacion/index.html
+!guia_estudio_exposicion.html
+!taller_en_clase.html

@@ -1,0 +1,28 @@
+╭─ Summary ───────────╮
+│ Total Time: 0.0183s │
+╰─────────────────────╯
+╭─ Order By ──────────────────────╮
+│ Order By: clase ASC             │
+│ 59 rows                     0µs │
+╰────────────────┬────────────────╯
+╭─ Projection ───┴────────────────╮
+│ Projections: 0, n, altura       │
+│ 59 rows                     0µs │
+╰────────────────┬────────────────╯
+╭─ Hash Group By ┴────────────────╮
+│ Groups: #0                      │
+│ Aggregates: count_star(),       │
+│             avg(#1)             │
+│ 59 rows                  40.0ms │
+╰────────────────┒┎───────────────╯
+╭─ Projection ───┚┖───────────────╮
+│ Projections: clase, height      │
+│ 2,279,533 rows           10.0ms │
+╰────────────────┒┎───────────────╯
+╭─ Table Scan ───┚┖───────────────╮
+│ Table: edificios.main.edificios │
+│ Type: Sequential Scan           │
+│ Projections: clase, height      │
+│ Row Groups Scanned: 19 / 19     │
+│ 2,279,533 rows              0µs │
+╰─────────────────────────────────╯

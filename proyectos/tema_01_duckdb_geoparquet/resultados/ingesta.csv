@@ -1,0 +1,13 @@
+etapa,valor
+ddl,0.09
+copy_edificios,11.82
+copy_grilla,0.01
+indice_gist_edificios,2.71
+indice_gist_grilla,0.01
+indice_btree_clase,0.42
+vacuum_analyze_edificios,0.36
+vacuum_analyze_grilla,0.01
+filas,2279533
+mb_tabla,533
+mb_gist,90
+mb_total_postgis,806

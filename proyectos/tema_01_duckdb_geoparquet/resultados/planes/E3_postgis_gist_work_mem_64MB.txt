@@ -1,0 +1,25 @@
+Aggregate  (cost=7472884.45..7472884.46 rows=1 width=16) (actual time=7072.057..7079.458 rows=1 loops=1)
+  Buffers: shared hit=7121611 read=1586
+  ->  Gather Merge  (cost=7330484.89..7467176.35 rows=1141620 width=4) (actual time=6745.980..6957.936 rows=2363750 loops=1)
+        Workers Planned: 4
+        Workers Launched: 4
+        Buffers: shared hit=7121611 read=1586
+        ->  Sort  (cost=7329484.83..7330198.35 rows=285405 width=4) (actual time=6714.911..6736.115 rows=472750 loops=5)
+              Sort Key: g.celda_id
+              Sort Method: quicksort  Memory: 12289kB
+              Buffers: shared hit=7121611 read=1586
+              Worker 0:  Sort Method: quicksort  Memory: 12289kB
+              Worker 1:  Sort Method: quicksort  Memory: 12289kB
+              Worker 2:  Sort Method: quicksort  Memory: 12289kB
+              Worker 3:  Sort Method: quicksort  Memory: 12289kB
+              ->  Nested Loop  (cost=0.15..7303623.36 rows=285405 width=4) (actual time=6.763..6665.740 rows=472750 loops=5)
+                    Buffers: shared hit=7121583 read=1586
+                    ->  Parallel Seq Scan on edificios e  (cost=0.00..73911.83 rows=570383 width=172) (actual time=0.885..58.076 rows=455907 loops=5)
+                          Buffers: shared hit=66622 read=1586
+                    ->  Index Scan using grilla_geom_gist on grilla_500m g  (cost=0.15..12.67 rows=1 width=124) (actual time=0.013..0.014 rows=1 loops=2279533)
+                          Index Cond: (geom && e.geom)
+                          Filter: st_intersects(geom, e.geom)
+                          Rows Removed by Filter: 0
+                          Buffers: shared hit=7054644
+Planning Time: 0.913 ms
+Execution Time: 7079.670 ms

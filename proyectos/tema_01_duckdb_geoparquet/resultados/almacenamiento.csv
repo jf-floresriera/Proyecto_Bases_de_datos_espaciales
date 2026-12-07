@@ -1,0 +1,5 @@
+almacenamiento,mb,motor
+GeoParquet ordenado (Hilbert),188.90691375732422,duckdb
+GeoParquet desordenado,292.9246196746826,duckdb
+Base DuckDB con R-tree,424.76171875,duckdb
+PostGIS: tabla + GiST + PK + B-tree,806.0,postgis

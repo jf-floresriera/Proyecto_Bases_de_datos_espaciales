@@ -1,0 +1,27 @@
+Finalize GroupAggregate  (cost=79190.55..79203.19 rows=24 width=72) (actual time=176.221..182.616 rows=59 loops=1)
+  Group Key: (COALESCE(clase, '(sin clase)'::text))
+  Buffers: shared hit=65536 read=2704
+  ->  Gather Merge  (cost=79190.55..79202.05 rows=96 width=72) (actual time=176.171..182.454 rows=227 loops=1)
+        Workers Planned: 4
+        Workers Launched: 4
+        Buffers: shared hit=65536 read=2704
+        ->  Sort  (cost=78190.50..78190.56 rows=24 width=72) (actual time=159.447..159.454 rows=45 loops=5)
+              Sort Key: (COALESCE(clase, '(sin clase)'::text))
+              Sort Method: quicksort  Memory: 28kB
+              Buffers: shared hit=65536 read=2704
+              Worker 0:  Sort Method: quicksort  Memory: 29kB
+              Worker 1:  Sort Method: quicksort  Memory: 28kB
+              Worker 2:  Sort Method: quicksort  Memory: 28kB
+              Worker 3:  Sort Method: quicksort  Memory: 28kB
+              ->  Partial HashAggregate  (cost=78189.71..78189.95 rows=24 width=72) (actual time=158.408..158.477 rows=45 loops=5)
+                    Group Key: COALESCE(clase, '(sin clase)'::text)
+                    Batches: 1  Memory Usage: 24kB
+                    Buffers: shared hit=65504 read=2704
+                    Worker 0:  Batches: 1  Memory Usage: 24kB
+                    Worker 1:  Batches: 1  Memory Usage: 24kB
+                    Worker 2:  Batches: 1  Memory Usage: 24kB
+                    Worker 3:  Batches: 1  Memory Usage: 24kB
+                    ->  Parallel Seq Scan on edificios  (cost=0.00..73911.83 rows=570383 width=40) (actual time=0.298..86.979 rows=455907 loops=5)
+                          Buffers: shared hit=65504 read=2704
+Planning Time: 0.108 ms
+Execution Time: 182.821 ms

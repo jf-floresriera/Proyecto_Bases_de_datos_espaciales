@@ -1,0 +1,18 @@
+Finalize Aggregate  (cost=1585992.18..1585992.19 rows=1 width=8) (actual time=127.328..132.094 rows=1 loops=1)
+  Buffers: shared hit=19011
+  ->  Gather  (cost=1585991.76..1585992.17 rows=4 width=8) (actual time=125.823..132.076 rows=5 loops=1)
+        Workers Planned: 4
+        Workers Launched: 4
+        Buffers: shared hit=19011
+        ->  Partial Aggregate  (cost=1584991.76..1584991.77 rows=1 width=8) (actual time=98.836..98.842 rows=1 loops=5)
+              Buffers: shared hit=19011
+              ->  Parallel Bitmap Heap Scan on edificios  (cost=13456.94..1584691.40 rows=120146 width=0) (actual time=7.093..93.499 rows=100374 loops=5)
+                    Filter: st_intersects(geom, '0103000020E610000001000000050000003465A71FD48852C00DC7F319505F12403465A71FD48852C0276C3F19E3D31240996725ADF88352C0276C3F19E3D31240996725ADF88352C00DC7F319505F12403465A71FD48852C00DC7F319505F1240'::geometry)
+                    Rows Removed by Filter: 20
+                    Heap Blocks: exact=3523
+                    Buffers: shared hit=19011
+                    ->  Bitmap Index Scan on edificios_geom_gist  (cost=0.00..13336.79 rows=480584 width=0) (actual time=25.052..25.053 rows=501973 loops=1)
+                          Index Cond: (geom && '0103000020E610000001000000050000003465A71FD48852C00DC7F319505F12403465A71FD48852C0276C3F19E3D31240996725ADF88352C0276C3F19E3D31240996725ADF88352C00DC7F319505F12403465A71FD48852C00DC7F319505F1240'::geometry)
+                          Buffers: shared hit=2675
+Planning Time: 0.183 ms
+Execution Time: 132.286 ms

@@ -1,0 +1,33 @@
+E0 duckdb_en_proceso                         mediana   0.0002 s  firma=e239fbbddc
+E0 postgis_cliente_servidor                  mediana   0.0004 s  firma=e239fbbddc
+E1 duckdb_hilbert_bbox        1%             mediana   0.0235 s  firma=7c67e4a1e0
+E1 duckdb_aleatorio_bbox      1%             mediana   0.1717 s  firma=7c67e4a1e0
+E1 duckdb_hilbert_sin_bbox    1%             mediana   0.2509 s  firma=7c67e4a1e0
+E1 duckdb_tabla_rtree         1%             mediana   0.0105 s  firma=7c67e4a1e0
+E1 postgis_gist               1%             mediana   0.0365 s  firma=7c67e4a1e0
+E1 duckdb_hilbert_bbox        10%            mediana   0.0989 s  firma=4cc9db9136
+E1 duckdb_aleatorio_bbox      10%            mediana   0.1910 s  firma=4cc9db9136
+E1 duckdb_hilbert_sin_bbox    10%            mediana   0.2728 s  firma=4cc9db9136
+E1 duckdb_tabla_rtree         10%            mediana   0.1437 s  firma=4cc9db9136
+E1 postgis_gist               10%            mediana   0.1493 s  firma=4cc9db9136
+E1 duckdb_hilbert_bbox        50%            mediana   0.2980 s  firma=b149bb2636
+E1 duckdb_aleatorio_bbox      50%            mediana   0.3345 s  firma=b149bb2636
+E1 duckdb_hilbert_sin_bbox    50%            mediana   0.3123 s  firma=b149bb2636
+E1 duckdb_tabla_rtree         50%            mediana   0.2456 s  firma=b149bb2636
+E1 postgis_gist               50%            mediana   0.4779 s  firma=b149bb2636
+E2 duckdb_geoparquet                         mediana   0.0161 s  firma=6271eccc2e
+E2 duckdb_tabla                              mediana   0.0145 s  firma=6271eccc2e
+E2 postgis                                   mediana   0.1246 s  firma=6271eccc2e
+E3 duckdb_geoparquet          256MB          mediana   0.9474 s  firma=d93dbc3ef8
+E3 duckdb_geoparquet          512MB          mediana   0.9768 s  firma=d93dbc3ef8
+E3 duckdb_geoparquet          1GB            mediana   1.0165 s  firma=d93dbc3ef8
+E3 duckdb_geoparquet          2GB            mediana   0.9984 s  firma=d93dbc3ef8
+E4 duckdb_ordenar_escribir    128MB          OutOfMemoryException: Out of Memory Error: could not allocate block of size 256.0 KiB (122.0 MiB/122.0 MiB used)
+
+Possible solutions:
+* Reducing the number of threads (SET threads=X)  firma=
+E4 duckdb_ordenar_escribir    256MB          mediana   3.5873 s  firma=8011e147dd
+E4 duckdb_ordenar_escribir    512MB          mediana   2.6678 s  firma=8011e147dd
+E4 duckdb_ordenar_escribir    1GB            mediana   1.4581 s  firma=8011e147dd
+E4 duckdb_ordenar_escribir    2GB            mediana   0.8316 s  firma=8011e147dd
+E3 postgis_gist               work_mem 64MB  mediana   6.8735 s  firma=d93dbc3ef8

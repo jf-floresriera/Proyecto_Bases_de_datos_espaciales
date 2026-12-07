@@ -1,0 +1,36 @@
+# Banco de pruebas del Tema 01 (DuckDB espacial y GeoParquet frente a PostGIS).
+# Uso: docker compose up -d --build   (desde proyectos/tema_01_duckdb_geoparquet/)
+services:
+  bench:
+    # postgis/postgis solo se publica para amd64; en equipos ARM corre emulado (igual para ambos motores)
+    platform: linux/amd64
+    build:
+      context: .
+      platforms: [linux/amd64]
+    image: tema01_bench:duckdb2.0.1-postgis17
+    container_name: tema01_bench
+    environment:
+      - POSTGRES_USER=bench
+      - POSTGRES_PASSWORD=bench
+      - POSTGRES_DB=bench
+    # Configuración del servidor fijada para que la línea base sea reproducible
+    command: >
+      postgres
+      -c shared_buffers=1GB
+      -c work_mem=64MB
+      -c maintenance_work_mem=512MB
+      -c effective_cache_size=3GB
+      -c max_parallel_workers_per_gather=4
+      -c jit=off
+    # Mismos recursos para los dos motores
+    cpus: 4
+    mem_limit: 6g
+    shm_size: 1g
+    volumes:
+      - ./:/tema01
+    working_dir: /tema01
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U bench -d bench"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
