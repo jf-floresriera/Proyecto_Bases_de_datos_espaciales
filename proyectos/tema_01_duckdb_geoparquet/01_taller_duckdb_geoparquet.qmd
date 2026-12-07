@@ -431,7 +431,7 @@ print(f"GeoParquet: {os.path.getsize('datos_taller/edificios_zona.parquet') / 2*
 ::: {.callout-important appearance="simple"}
 ## Resultado esperado de la ingesta
 
-Esta etapa se ejecutó contra el contenedor `db-postgis` del curso (PostGIS 3.6.1). Los valores *medidos* corresponden al equipo del autor (Apple Silicon, con PostGIS emulado en `amd64`); los tiempos absolutos de cada participante serán distintos.
+Esta etapa se ejecutó contra el contenedor `db-postgis` del curso (PostGIS 3.6.1). Los valores *medidos* se obtuvieron dentro del contenedor `contenedor_sig_unal` del curso, en el equipo del autor (Apple Silicon, imágenes `amd64` con Rosetta); los tiempos absolutos de cada participante serán distintos.
 
 Tamaño del GeoParquet (*medido*):
 
@@ -460,7 +460,7 @@ Referencia del estudio completo (2 279 533 edificios, *referencia del equipo*, d
 
 : Ingesta y almacenamiento en el estudio completo {#tbl-taller-ingesta}
 
-Para los 117 895 edificios del taller se midieron (equipo del autor) 4,0 s de `COPY`, 1,9 s de índice GiST y estadísticas, y 43 MB en disco con el índice, frente a los 11,3 MB del GeoParquet. Cada participante obtiene sus propios valores en el momento B.
+Para los 117 895 edificios del taller se midieron (dentro del contenedor, equipo del autor) 0,4 s de `COPY`, 0,3 s de índice GiST y estadísticas, y 43 MB en disco con el índice, frente a los 11,3 MB del GeoParquet. Cada participante obtiene sus propios valores en el momento B.
 :::
 
 ::: {.callout-tip}
@@ -516,15 +516,15 @@ Se esperan 7033 edificios en ambos motores. La aserción garantiza que se compar
 ::: {.callout-important appearance="simple"}
 ## Resultado esperado de la consulta 1
 
-Salida de `query-ventana-dos-motores`. Conteo y tiempos *medidos* en el equipo del autor (DuckDB 1.4.4 nativo, archivo del Plan B; PostGIS del curso, emulado en `amd64`):
+Salida de `query-ventana-dos-motores`. Conteo y tiempos *medidos* dentro del contenedor del curso, en el equipo del autor (DuckDB 1.4.4, archivo del Plan B; PostGIS 3.6.1):
 
 ```text
 Edificios en la ventana: 7033
-DuckDB  (GeoParquet + bbox):     6.8 ms
-PostGIS (tabla + GiST)     :    95.1 ms
+DuckDB  (GeoParquet + bbox):     8.1 ms
+PostGIS (tabla + GiST)     :    35.2 ms
 ```
 
-Los tiempos absolutos varían con el equipo; lo que debe reproducirse es el conteo **7033** y que ambos motores respondan en decenas de milisegundos o menos. En el estudio completo, con la misma imagen en ambos motores, esta ventana pequeña dio un empate técnico (24 ms frente a 37 ms); en el equipo del autor PostGIS tardó más por correr emulado. Como control (*medido*), la misma consulta sobre el archivo desordenado también devuelve 7033 pero tarda más (6,7 ms frente a 4,4 ms en la misma sesión) y sin el filtro `bbox` el `ST_Intersects` decodifica todas las geometrías y tarda 19,1 ms.
+Los tiempos absolutos varían con el equipo; lo que debe reproducirse es el conteo **7033** y que ambos motores respondan en decenas de milisegundos o menos. En el estudio completo, con la misma imagen en ambos motores, esta ventana pequeña dio un empate técnico (24 ms frente a 37 ms); en el contenedor del equipo del autor las cifras fueron 8,1 ms y 35,2 ms: el mismo orden de magnitud. Como control (*medido* en una sesión aparte con DuckDB nativo, por eso los valores absolutos difieren de los de arriba), la misma consulta sobre el archivo desordenado también devuelve 7033 pero tarda más (6,7 ms frente a 4,4 ms en la misma sesión) y sin el filtro `bbox` el `ST_Intersects` decodifica todas las geometrías y tarda 19,1 ms.
 
 Referencia del estudio completo en la ventana del 1 % (2,28 M de edificios, *referencia del equipo*):
 
@@ -585,13 +585,13 @@ Los conteos deben coincidir; las áreas pueden diferir en unidades de m² porque
 ::: {.callout-important appearance="simple"}
 ## Resultado esperado de la consulta 2
 
-Cinco primeras clases (*medido*; cada tupla es clase, número de edificios y área en m²) y los tiempos de ambos motores en el equipo del autor:
+Cinco primeras clases (*medido*; cada tupla es clase, número de edificios y área en m²) y los tiempos de ambos motores dentro del contenedor, en el equipo del autor:
 
 ```text
 [('(sin clase)', 69228, 7323745.0), ('commercial', 43882, 3778880.0), ('house', 1386, 268607.0), ('apartments', 1103, 563262.0), ('residential', 641, 174170.0)]
 [('(sin clase)', 69228, 7323745.0), ('commercial', 43882, 3778880.0), ('house', 1386, 268607.0), ('apartments', 1103, 563262.0), ('residential', 641, 174170.0)]
-DuckDB :    50.7 ms
-PostGIS:  1570.9 ms
+DuckDB :    91.7 ms
+PostGIS:   224.2 ms
 ```
 
 Más de la mitad de los edificios (69 228 de 117 895) no trae clase en Overture. Esa es una observación de calidad de datos que conviene comentar.
@@ -751,11 +751,11 @@ En QGIS, los edificios deben dibujarse sobre Teusaquillo y Chapinero.
 | Área construida de la zona (ha) | | 1331,3 | Medido |
 | Tamaño del GeoParquet ordenado (MB) | | 11,3 (≈ 12) | Medido |
 | Tamaño del GeoParquet desordenado (MB) | | 15,9 | Medido (control) |
-| Tamaño de la tabla PostGIS con índice (MB) | | 43 | Medido (`pg_total_relation_size`), equipo del autor |
-| Tiempo de `COPY` + índice GiST (s) | | 5,9 (4,0 + 1,9) | Medido, equipo del autor (PostGIS emulado) |
+| Tamaño de la tabla PostGIS con índice (MB) | | 43 | Medido (`pg_total_relation_size`), en el contenedor |
+| Tiempo de `COPY` + índice GiST (s) | | 0,7 (0,4 + 0,3) | Medido, en el contenedor |
 | Edificios en la ventana de la Ciudad Universitaria | | 7033 | Medido |
-| Consulta 1 (ventana): DuckDB / PostGIS (ms) | | 6,8 / 95,1 | Medido, equipo del autor (PostGIS emulado) |
-| Consulta 2 (agregación): DuckDB / PostGIS (ms) | | 50,7 / 1570,9 | Medido, equipo del autor (PostGIS emulado) |
+| Consulta 1 (ventana): DuckDB / PostGIS (ms) | | 8,1 / 35,2 | Medido, en el contenedor |
+| Consulta 2 (agregación): DuckDB / PostGIS (ms) | | 91,7 / 224,2 | Medido, en el contenedor |
 | Municipios en el resumen | | 1 | Referencia del equipo |
 
 : Hoja de resultados del taller {#tbl-hoja-resultados}

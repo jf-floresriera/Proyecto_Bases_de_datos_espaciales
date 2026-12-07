@@ -2821,7 +2821,7 @@ Figura 1: Espacio en disco de los 2,28 M de edificios del estudio completo seg�
 </div>
 </div>
 <div class="callout-body-container callout-body">
-<p>Esta etapa se ejecutó contra el contenedor <code>db-postgis</code> del curso (PostGIS 3.6.1). Los valores <em>medidos</em> corresponden al equipo del autor (Apple Silicon, con PostGIS emulado en <code>amd64</code>); los tiempos absolutos de cada participante serán distintos.</p>
+<p>Esta etapa se ejecutó contra el contenedor <code>db-postgis</code> del curso (PostGIS 3.6.1). Los valores <em>medidos</em> se obtuvieron dentro del contenedor <code>contenedor_sig_unal</code> del curso, en el equipo del autor (Apple Silicon, imágenes <code>amd64</code> con Rosetta); los tiempos absolutos de cada participante serán distintos.</p>
 <p>Tamaño del GeoParquet (<em>medido</em>):</p>
 <pre class="text"><code>GeoParquet: 11.3 MB</code></pre>
 <p>Salida de <code>audit-conteo-postgis</code> (<em>medido</em>):</p>
@@ -2871,7 +2871,7 @@ Tabla 3: Ingesta y almacenamiento en el estudio completo
 </div>
 </figure>
 </div>
-<p>Para los 117 895 edificios del taller se midieron (equipo del autor) 4,0 s de <code>COPY</code>, 1,9 s de índice GiST y estadísticas, y 43 MB en disco con el índice, frente a los 11,3 MB del GeoParquet. Cada participante obtiene sus propios valores en el momento B.</p>
+<p>Para los 117 895 edificios del taller se midieron (dentro del contenedor, equipo del autor) 0,4 s de <code>COPY</code>, 0,3 s de índice GiST y estadísticas, y 43 MB en disco con el índice, frente a los 11,3 MB del GeoParquet. Cada participante obtiene sus propios valores en el momento B.</p>
 </div>
 </div>
 <div class="callout callout-style-default callout-tip callout-titled">
@@ -2941,11 +2941,11 @@ Tabla 3: Ingesta y almacenamiento en el estudio completo
 </div>
 </div>
 <div class="callout-body-container callout-body">
-<p>Salida de <code>query-ventana-dos-motores</code>. Conteo y tiempos <em>medidos</em> en el equipo del autor (DuckDB 1.4.4 nativo, archivo del Plan B; PostGIS del curso, emulado en <code>amd64</code>):</p>
+<p>Salida de <code>query-ventana-dos-motores</code>. Conteo y tiempos <em>medidos</em> dentro del contenedor del curso, en el equipo del autor (DuckDB 1.4.4, archivo del Plan B; PostGIS 3.6.1):</p>
 <pre class="text"><code>Edificios en la ventana: 7033
-DuckDB  (GeoParquet + bbox):     6.8 ms
-PostGIS (tabla + GiST)     :    95.1 ms</code></pre>
-<p>Los tiempos absolutos varían con el equipo; lo que debe reproducirse es el conteo <strong>7033</strong> y que ambos motores respondan en decenas de milisegundos o menos. En el estudio completo, con la misma imagen en ambos motores, esta ventana pequeña dio un empate técnico (24 ms frente a 37 ms); en el equipo del autor PostGIS tardó más por correr emulado. Como control (<em>medido</em>), la misma consulta sobre el archivo desordenado también devuelve 7033 pero tarda más (6,7 ms frente a 4,4 ms en la misma sesión) y sin el filtro <code>bbox</code> el <code>ST_Intersects</code> decodifica todas las geometrías y tarda 19,1 ms.</p>
+DuckDB  (GeoParquet + bbox):     8.1 ms
+PostGIS (tabla + GiST)     :    35.2 ms</code></pre>
+<p>Los tiempos absolutos varían con el equipo; lo que debe reproducirse es el conteo <strong>7033</strong> y que ambos motores respondan en decenas de milisegundos o menos. En el estudio completo, con la misma imagen en ambos motores, esta ventana pequeña dio un empate técnico (24 ms frente a 37 ms); en el contenedor del equipo del autor las cifras fueron 8,1 ms y 35,2 ms: el mismo orden de magnitud. Como control (<em>medido</em> en una sesión aparte con DuckDB nativo, por eso los valores absolutos difieren de los de arriba), la misma consulta sobre el archivo desordenado también devuelve 7033 pero tarda más (6,7 ms frente a 4,4 ms en la misma sesión) y sin el filtro <code>bbox</code> el <code>ST_Intersects</code> decodifica todas las geometrías y tarda 19,1 ms.</p>
 <p>Referencia del estudio completo en la ventana del 1 % (2,28 M de edificios, <em>referencia del equipo</em>):</p>
 <div id="tbl-taller-ventana" class="quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-float-tbl figure">
@@ -3046,11 +3046,11 @@ Figura 2: Latencia mediana de E1 por tamaño de ventana en el estudio completo 
 </div>
 </div>
 <div class="callout-body-container callout-body">
-<p>Cinco primeras clases (<em>medido</em>; cada tupla es clase, número de edificios y área en m²) y los tiempos de ambos motores en el equipo del autor:</p>
+<p>Cinco primeras clases (<em>medido</em>; cada tupla es clase, número de edificios y área en m²) y los tiempos de ambos motores dentro del contenedor, en el equipo del autor:</p>
 <pre class="text"><code>[(&#39;(sin clase)&#39;, 69228, 7323745.0), (&#39;commercial&#39;, 43882, 3778880.0), (&#39;house&#39;, 1386, 268607.0), (&#39;apartments&#39;, 1103, 563262.0), (&#39;residential&#39;, 641, 174170.0)]
 [(&#39;(sin clase)&#39;, 69228, 7323745.0), (&#39;commercial&#39;, 43882, 3778880.0), (&#39;house&#39;, 1386, 268607.0), (&#39;apartments&#39;, 1103, 563262.0), (&#39;residential&#39;, 641, 174170.0)]
-DuckDB :    50.7 ms
-PostGIS:  1570.9 ms</code></pre>
+DuckDB :    91.7 ms
+PostGIS:   224.2 ms</code></pre>
 <p>Más de la mitad de los edificios (69 228 de 117 895) no trae clase en Overture. Esa es una observación de calidad de datos que conviene comentar.</p>
 <p>Referencia del estudio completo (E2, 2,28 M de edificios, <em>referencia del equipo</em>): DuckDB sobre GeoParquet 16,1 ms y PostGIS 124,6 ms, unas 7,8 veces más. DuckDB leyó menos de 1 MB (solo las columnas <code>clase</code> y <code>height</code>); PostGIS visitó 533 MB de páginas.</p>
 </div>
@@ -3305,13 +3305,13 @@ Tabla 5: Hoja de resultados del taller
 <td style="text-align: left;">Tamaño de la tabla PostGIS con índice (MB)</td>
 <td style="text-align: center;"></td>
 <td style="text-align: center;">43</td>
-<td style="text-align: left;">Medido (<code>pg_total_relation_size</code>), equipo del autor</td>
+<td style="text-align: left;">Medido (<code>pg_total_relation_size</code>), en el contenedor</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">Tiempo de <code>COPY</code> + índice GiST (s)</td>
 <td style="text-align: center;"></td>
-<td style="text-align: center;">5,9 (4,0 + 1,9)</td>
-<td style="text-align: left;">Medido, equipo del autor (PostGIS emulado)</td>
+<td style="text-align: center;">0,7 (0,4 + 0,3)</td>
+<td style="text-align: left;">Medido, en el contenedor</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">Edificios en la ventana de la Ciudad Universitaria</td>
@@ -3322,14 +3322,14 @@ Tabla 5: Hoja de resultados del taller
 <tr class="even">
 <td style="text-align: left;">Consulta 1 (ventana): DuckDB / PostGIS (ms)</td>
 <td style="text-align: center;"></td>
-<td style="text-align: center;">6,8 / 95,1</td>
-<td style="text-align: left;">Medido, equipo del autor (PostGIS emulado)</td>
+<td style="text-align: center;">8,1 / 35,2</td>
+<td style="text-align: left;">Medido, en el contenedor</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">Consulta 2 (agregación): DuckDB / PostGIS (ms)</td>
 <td style="text-align: center;"></td>
-<td style="text-align: center;">50,7 / 1570,9</td>
-<td style="text-align: left;">Medido, equipo del autor (PostGIS emulado)</td>
+<td style="text-align: center;">91,7 / 224,2</td>
+<td style="text-align: left;">Medido, en el contenedor</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">Municipios en el resumen</td>
