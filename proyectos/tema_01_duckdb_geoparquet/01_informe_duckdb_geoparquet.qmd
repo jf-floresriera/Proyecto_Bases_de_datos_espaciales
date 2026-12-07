@@ -3,7 +3,7 @@ title: "DuckDB espacial y GeoParquet frente a PostGIS"
 subtitle: "Procesamiento analítico columnar y formatos nativos de nube: diseño experimental y perfilamiento de rendimiento"
 author:
   - name: "Jesús Enrique Flores Riera"
-  - name: "Raúl Andrés Posada"
+  - name: "Raúl Andrés Posada Maldonado"
 affiliation: "Bases de datos espaciales (2026-2), Universidad Nacional de Colombia. Profesor: Alexys Rodríguez Avellaneda"
 date: "2026-12"
 lang: es
@@ -417,12 +417,12 @@ El estudio es el seminario de la semana 13 del Eje 4 (paradigmas emergentes) y a
 | Tema visto en clase | Dónde se aplica en el estudio |
 |:--|:--|
 | Despliegue con Docker y verificación de la base de datos | Un solo contenedor con PostGIS y DuckDB, con límites de 4 CPU y 6 GB de memoria (@tbl-entorno). |
-| Arquitectura de bases de datos espaciales y estándares OGC | Contraste cliente-servidor frente a ejecución en proceso (E0); geometrías en WKB, base común de PostGIS y GeoParquet [@ogc2011sfa]. |
-| Implementación física, DDL y catálogos espaciales | Índice GiST y clave primaria de la tabla de edificios, tamaño en disco de cada forma de almacenamiento y registro de EPSG:9377 en `spatial_ref_sys`. |
+| Arquitectura de bases de datos espaciales y estándares OGC | Contraste cliente-servidor frente a ejecución en proceso (E0), que el capítulo plantea expresamente para este tema; geometrías en WKB, base común de PostGIS y GeoParquet [@ogc2011sfa]; registro de EPSG:9377 en `spatial_ref_sys`. |
+| Implementación física, DDL y catálogos espaciales | Índice GiST sobre la caja envolvente y clave primaria de la tabla de edificios, y tamaño en disco de cada forma de almacenamiento. |
 | SQL DML, transaccionalidad e ingesta masiva | Carga masiva con `COPY`, tiempos de ingesta y contraste con la lectura directa de GeoParquet (@fig-almacenamiento). |
-| Spatial SQL y matriz DE-9IM | `ST_Intersects` como predicado exacto en E1 y E3, y `ST_Area` sobre MAGNA-SIRGAS en el taller. |
+| Spatial SQL y matriz DE-9IM | `ST_Intersects` como predicado exacto, tras el filtro por caja, en E1 y E3, y `ST_Area` sobre MAGNA-SIRGAS en el taller. |
 | Álgebra relacional y consultas analíticas | Agregación por clase (E2) y cruce espacial edificios × grilla (E3). |
-| Analítica espacial, rendimiento y escalabilidad | Perfilamiento con `EXPLAIN ANALYZE`, latencia, CPU, memoria y E/S; límite de memoria y desborde a disco (E4). |
+| Explotación analítica y optimización (introducción de la parte analítica y programación de la semana 8) | Perfilamiento con `EXPLAIN ANALYZE`, latencia, CPU, memoria y E/S; límite de memoria y desborde a disco (E4). El libro vigente no desarrolla `EXPLAIN` en un capítulo propio. |
 | Quarto, Git y GitHub | Documentos `.qmd` reproducibles, historial de confirmaciones y publicación del repositorio. |
 
 : Correspondencia entre los contenidos del curso y el estudio {#tbl-relacion-curso}

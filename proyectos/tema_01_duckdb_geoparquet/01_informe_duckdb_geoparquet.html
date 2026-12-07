@@ -7,7 +7,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
 <meta name="author" content="Jesús Enrique Flores Riera">
-<meta name="author" content="Raúl Andrés Posada">
+<meta name="author" content="Raúl Andrés Posada Maldonado">
 
 <title>DuckDB espacial y GeoParquet frente a PostGIS</title>
 <style>
@@ -5557,7 +5557,7 @@ window.Quarto = {
     <div class="quarto-title-meta-heading">Autores/as</div>
     <div class="quarto-title-meta-contents">
              <p>Jesús Enrique Flores Riera </p>
-             <p>Raúl Andrés Posada </p>
+             <p>Raúl Andrés Posada Maldonado </p>
           </div>
   </div>
     
@@ -6502,11 +6502,11 @@ Tabla 11: Correspondencia entre los contenidos del curso y el estudio
 </tr>
 <tr class="even">
 <td style="text-align: left;">Arquitectura de bases de datos espaciales y estándares OGC</td>
-<td style="text-align: left;">Contraste cliente-servidor frente a ejecución en proceso (E0); geometrías en WKB, base común de PostGIS y GeoParquet <span class="citation" data-cites="ogc2011sfa">(<a href="#ref-ogc2011sfa" role="doc-biblioref">Herring, 2011</a>)</span>.</td>
+<td style="text-align: left;">Contraste cliente-servidor frente a ejecución en proceso (E0), que el capítulo plantea expresamente para este tema; geometrías en WKB, base común de PostGIS y GeoParquet <span class="citation" data-cites="ogc2011sfa">(<a href="#ref-ogc2011sfa" role="doc-biblioref">Herring, 2011</a>)</span>; registro de EPSG:9377 en <code>spatial_ref_sys</code>.</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">Implementación física, DDL y catálogos espaciales</td>
-<td style="text-align: left;">Índice GiST y clave primaria de la tabla de edificios, tamaño en disco de cada forma de almacenamiento y registro de EPSG:9377 en <code>spatial_ref_sys</code>.</td>
+<td style="text-align: left;">Índice GiST sobre la caja envolvente y clave primaria de la tabla de edificios, y tamaño en disco de cada forma de almacenamiento.</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">SQL DML, transaccionalidad e ingesta masiva</td>
@@ -6514,15 +6514,15 @@ Tabla 11: Correspondencia entre los contenidos del curso y el estudio
 </tr>
 <tr class="odd">
 <td style="text-align: left;">Spatial SQL y matriz DE-9IM</td>
-<td style="text-align: left;"><code>ST_Intersects</code> como predicado exacto en E1 y E3, y <code>ST_Area</code> sobre MAGNA-SIRGAS en el taller.</td>
+<td style="text-align: left;"><code>ST_Intersects</code> como predicado exacto, tras el filtro por caja, en E1 y E3, y <code>ST_Area</code> sobre MAGNA-SIRGAS en el taller.</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">Álgebra relacional y consultas analíticas</td>
 <td style="text-align: left;">Agregación por clase (E2) y cruce espacial edificios × grilla (E3).</td>
 </tr>
 <tr class="odd">
-<td style="text-align: left;">Analítica espacial, rendimiento y escalabilidad</td>
-<td style="text-align: left;">Perfilamiento con <code>EXPLAIN ANALYZE</code>, latencia, CPU, memoria y E/S; límite de memoria y desborde a disco (E4).</td>
+<td style="text-align: left;">Explotación analítica y optimización (introducción de la parte analítica y programación de la semana 8)</td>
+<td style="text-align: left;">Perfilamiento con <code>EXPLAIN ANALYZE</code>, latencia, CPU, memoria y E/S; límite de memoria y desborde a disco (E4). El libro vigente no desarrolla <code>EXPLAIN</code> en un capítulo propio.</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">Quarto, Git y GitHub</td>
