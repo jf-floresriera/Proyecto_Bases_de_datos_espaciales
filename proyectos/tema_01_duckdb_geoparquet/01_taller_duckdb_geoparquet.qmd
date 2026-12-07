@@ -1,7 +1,7 @@
 ---
 title: "Taller 01: DuckDB espacial y GeoParquet"
 subtitle: "Del lago de datos en la nube a la base relacional: mismo SQL, dos arquitecturas"
-author: "Jesús Enrique Flores Riera"
+author: "Jesús Enrique Flores Riera y Raúl Andrés Posada"
 format:
   html:
     toc: true

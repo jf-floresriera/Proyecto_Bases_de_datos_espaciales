@@ -3,6 +3,7 @@ title: "DuckDB espacial y GeoParquet frente a PostGIS"
 subtitle: "Procesamiento analítico columnar y formatos nativos de nube: diseño experimental y perfilamiento de rendimiento"
 author:
   - name: "Jesús Enrique Flores Riera"
+  - name: "Raúl Andrés Posada"
 affiliation: "Bases de datos espaciales (2026-2), Universidad Nacional de Colombia. Profesor: Alexys Rodríguez Avellaneda"
 date: "2026-12"
 lang: es
@@ -11,6 +12,7 @@ format:
     toc: true
     number-sections: true
     code-fold: true
+    embed-resources: true
     fig-cap-location: bottom
     tbl-cap-location: top
 execute:

@@ -11,3 +11,5 @@ datos_taller/*
 !presentacion/index.html
 !guia_estudio_exposicion.html
 !taller_en_clase.html
+!taller_estudiantes.html
+!01_informe_duckdb_geoparquet.html

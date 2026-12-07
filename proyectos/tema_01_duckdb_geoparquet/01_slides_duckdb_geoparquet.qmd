@@ -1,13 +1,14 @@
 ---
 title: "DuckDB espacial y GeoParquet"
 subtitle: "Procesamiento analítico columnar frente a PostGIS: arquitectura, diseño experimental y resultados"
-author: "Equipo 01"
+author: "Jesús Enrique Flores Riera y Raúl Andrés Posada"
 lang: es
 format:
   revealjs:
     theme: simple
     slide-number: true
     code-fold: false
+    embed-resources: true
     code-line-numbers: false
     fig-align: center
     footer: "Bases de datos espaciales 2026 · Tema 01 · Sesión 13A"

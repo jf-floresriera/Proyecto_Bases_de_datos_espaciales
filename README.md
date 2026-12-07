@@ -35,6 +35,7 @@ Profesor: Alexys Rodríguez Avellaneda · Seminario de la semana 13 · Equipo 01
 | Integrante | Programa | Rol en la sesión |
 | :-- | :-- | :-- |
 | Jesús Enrique Flores Riera | Maestría en Geomática, UNAL | Director de sesión |
+| Raúl Andrés Posada | Bases de datos espaciales, UNAL | Banco de pruebas, mediciones y resultados |
 
 ## Objetivo
 
