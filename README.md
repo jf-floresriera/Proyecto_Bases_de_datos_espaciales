@@ -35,7 +35,7 @@ Profesor: Alexys Rodríguez Avellaneda · Seminario de la semana 13 · Equipo 01
 | Integrante | Programa | Rol en la sesión |
 | :-- | :-- | :-- |
 | Jesús Enrique Flores Riera | Maestría en Geomática, UNAL | Director de sesión |
-| Raúl Andrés Posada | Bases de datos espaciales, UNAL | Banco de pruebas, mediciones y resultados |
+| Raúl Andrés Posada Maldonado | Bases de datos espaciales, UNAL | Banco de pruebas, mediciones y resultados |
 
 ## Objetivo
 
@@ -60,6 +60,10 @@ Evaluar experimentalmente cuándo un motor analítico columnar embebido (**DuckD
 
 ### Resultados principales
 
+<div align="center">
+<img src="assets/readme/resultados.svg" alt="Barras animadas: latencia y espacio de DuckDB frente a PostGIS" width="100%">
+</div>
+
 Medidos sobre **2 279 533 edificios de Overture Maps en Bogotá** (versión `2026-11-18.0`), con ambos motores en el mismo contenedor (4 CPU, 6 GB). Todas las consultas comparadas devolvieron la misma huella de resultado. Los valores salen de [`resultados/resumen.csv`](proyectos/tema_01_duckdb_geoparquet/resultados/resumen.csv).
 
 | Experimento | Opción más rápida | Comparada con | Relación |
@@ -71,6 +75,36 @@ Medidos sobre **2 279 533 edificios de Overture Maps en Bogotá** (versión `202
 | E3 · cruce edificios × grilla de 500 m | DuckDB (2 GB): 1,0 s | PostGIS con GiST: 6,9 s | 6,9 × |
 | Almacenamiento de los mismos datos | GeoParquet ordenado: 189 MB | PostGIS, tabla + índices: 806 MB | 4,3 × |
 | E4 · ordenar y escribir en DuckDB | `memory_limit` 2 GB: 0,83 s | `memory_limit` 256 MB: 3,59 s | 4,3 × (con 128 MB falla) |
+
+<div align="center">
+<img src="assets/readme/pushdown.svg" alt="Animación de grupos de filas leídos con el archivo ordenado y desordenado" width="100%">
+</div>
+
+#### Cómo fluye el experimento
+
+```mermaid
+flowchart LR
+  A["Overture Maps<br/>2,28 M de edificios"] --> B["GeoParquet<br/>ordenado (Hilbert)"]
+  A --> C["GeoParquet<br/>desordenado"]
+  A --> D["PostGIS<br/>tabla + GiST"]
+  B --> E{{"E0 a E4<br/>5 repeticiones"}}
+  C --> E
+  D --> E
+  E --> F["Latencia · CPU · RAM · E/S<br/>EXPLAIN ANALYZE"]
+  F --> G["Mismo resultado en todos<br/>(huella MD5)"]
+```
+
+#### Galería de figuras del estudio
+
+| Almacenamiento | E1 · ventanas |
+| :-: | :-: |
+| <img src="proyectos/tema_01_duckdb_geoparquet/resultados/figuras/almacenamiento.png" width="100%"> | <img src="proyectos/tema_01_duckdb_geoparquet/resultados/figuras/e1_ventanas.png" width="100%"> |
+| **E1 · poda de grupos** | **E2 · agregación** |
+| <img src="proyectos/tema_01_duckdb_geoparquet/resultados/figuras/e1_pushdown.png" width="100%"> | <img src="proyectos/tema_01_duckdb_geoparquet/resultados/figuras/e2_agregacion.png" width="100%"> |
+| **E3 · cruce espacial** | **E4 · límite de memoria** |
+| <img src="proyectos/tema_01_duckdb_geoparquet/resultados/figuras/e3_cruce.png" width="100%"> | <img src="proyectos/tema_01_duckdb_geoparquet/resultados/figuras/e4_memoria.png" width="100%"> |
+
+En las figuras, azul es DuckDB y naranja es PostGIS.
 
 Interpretación completa en el [informe](proyectos/tema_01_duckdb_geoparquet/01_informe_duckdb_geoparquet.qmd) y, para estudiar la exposición, en la [guía de estudio](proyectos/tema_01_duckdb_geoparquet/guia_estudio_exposicion.html).
 
@@ -98,6 +132,7 @@ Estructura exigida por la guía del curso (`proyectos/tema_XX_[nombre_tema]/`):
 | [`references.bib`](proyectos/tema_01_duckdb_geoparquet/references.bib) | Literatura técnica y científica citada |
 | [`taller_en_clase.html`](proyectos/tema_01_duckdb_geoparquet/taller_en_clase.html) | Taller autocontenido con resultados esperados, figuras y preguntas reflexivas, listo para usar en el aula |
 | [`guia_estudio_exposicion.html`](proyectos/tema_01_duckdb_geoparquet/guia_estudio_exposicion.html) | Guion de estudio de la exposición: conceptos, explicación de cada gráfica y preguntas probables |
+| [`articulo_cientifico.pdf`](proyectos/tema_01_duckdb_geoparquet/articulo_cientifico.pdf) · [`taller_en_clase.pdf`](proyectos/tema_01_duckdb_geoparquet/taller_en_clase.pdf) · [`taller_estudiantes.pdf`](proyectos/tema_01_duckdb_geoparquet/taller_estudiantes.pdf) | Versiones PDF del artículo y del taller (la de estudiantes sin respuestas orientadoras) |
 | [`resultados/`](proyectos/tema_01_duckdb_geoparquet/resultados/) | Mediciones (`benchmark.csv`, `resumen.csv`), planes de ejecución y figuras del informe |
 
 ### Banco de pruebas validado
