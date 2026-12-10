@@ -16,3 +16,6 @@ _freeze/
 !assets/*.html
 !proyectos/tema_01_duckdb_geoparquet/presentacion/index.html
 .quarto/
+
+# Archivos de sistema de macOS
+.DS_Store

@@ -106,7 +106,7 @@ flowchart LR
 
 En las figuras, azul es DuckDB y naranja es PostGIS.
 
-Interpretación completa en el [informe](proyectos/tema_01_duckdb_geoparquet/01_informe_duckdb_geoparquet.qmd) y, para estudiar la exposición, en la [guía de estudio](proyectos/tema_01_duckdb_geoparquet/guia_estudio_exposicion.html).
+Interpretación completa en el [informe](proyectos/tema_01_duckdb_geoparquet/01_informe_duckdb_geoparquet.qmd).
 
 <img src="assets/readme/divider.svg" alt="" width="100%">
 
@@ -130,8 +130,6 @@ Estructura exigida por la guía del curso (`proyectos/tema_XX_[nombre_tema]/`):
 | [`01_taller_duckdb_geoparquet.qmd`](proyectos/tema_01_duckdb_geoparquet/01_taller_duckdb_geoparquet.qmd) | Guía ejecutable paso a paso del bloque 2 |
 | [`references.bib`](proyectos/tema_01_duckdb_geoparquet/references.bib) | Literatura técnica y científica citada |
 | [`taller_en_clase.html`](proyectos/tema_01_duckdb_geoparquet/taller_en_clase.html) | Taller autocontenido con resultados esperados, figuras y preguntas reflexivas, listo para usar en el aula |
-| [`guia_estudio_exposicion.html`](proyectos/tema_01_duckdb_geoparquet/guia_estudio_exposicion.html) | Guion de estudio de la exposición: conceptos, explicación de cada gráfica y preguntas probables |
-| [`guion_exposicion.md`](proyectos/tema_01_duckdb_geoparquet/guion_exposicion.md) | Guion de la exposición diapositiva por diapositiva: quién habla, tiempos, qué decir, conducción del taller y del debate |
 | [`presentacion/presentacion.pdf`](proyectos/tema_01_duckdb_geoparquet/presentacion/presentacion.pdf) | Presentación en PDF, 38 diapositivas en su estado final (sin animación) para enviar o imprimir |
 | [`articulo_cientifico.pdf`](proyectos/tema_01_duckdb_geoparquet/articulo_cientifico.pdf) · [`taller_en_clase.pdf`](proyectos/tema_01_duckdb_geoparquet/taller_en_clase.pdf) · [`taller_estudiantes.pdf`](proyectos/tema_01_duckdb_geoparquet/taller_estudiantes.pdf) | Versiones PDF del artículo y del taller (la de estudiantes sin respuestas orientadoras) |
 | [`resultados/`](proyectos/tema_01_duckdb_geoparquet/resultados/) | Mediciones (`benchmark.csv`, `resumen.csv`), planes de ejecución y figuras del informe |
