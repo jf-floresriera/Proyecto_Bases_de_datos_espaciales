@@ -1000,7 +1000,7 @@ pre.code{font:500 22px/1.55 var(--mono);background:rgba(0,0,0,.35);border:1px so
 </main>
 
 <aside id="notes"><b>Notas del expositor · tecla N</b><div id="notesText"></div></aside>
-<div class="ui help">← → rueda · N notas · F pantalla completa</div>
+<div class="ui help">← → rueda · N notas · F pantalla completa · clic en una figura para ampliarla</div>
 <nav class="ui nav">
   <button id="prev" aria-label="Anterior">‹</button>
   <span class="count" id="count">1 / 1</span>
@@ -1186,6 +1186,86 @@ pre.code{font:500 22px/1.55 var(--mono);background:rgba(0,0,0,.35);border:1px so
   const start = /^#s(\d+)$/.exec(location.hash);
   cur = 0; slides[0].classList.add('active');
   show(start ? +start[1] - 1 : 0);
+})();
+</script>
+
+<!-- Zoom de figuras: clic para ampliar; rueda o pellizco para acercar; arrastrar para mover; Esc para cerrar -->
+<style>
+.fig img{cursor:zoom-in;transition:filter .2s}
+.fig img:hover{filter:brightness(1.08)}
+.fig{position:relative}
+.fig::after{content:"⤢ ampliar";position:absolute;right:10px;top:10px;font:600 13px/1 var(--mono,monospace);padding:6px 9px;border-radius:999px;background:rgba(7,11,26,.75);color:#fff;opacity:0;transition:opacity .2s;pointer-events:none}
+.fig:hover::after{opacity:1}
+#zoombox{position:fixed;inset:0;z-index:50;display:none;background:rgba(4,6,16,.95);overflow:hidden;touch-action:none;cursor:grab}
+#zoombox.on{display:block}
+#zoombox.drag{cursor:grabbing}
+#zoombox img{position:absolute;left:50%;top:50%;max-width:94vw;max-height:84vh;transform-origin:center center;user-select:none;-webkit-user-drag:none;background:#fff;border-radius:10px;box-shadow:0 30px 80px rgba(0,0,0,.6)}
+#zoombar{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);display:flex;gap:8px;align-items:center;padding:8px;border-radius:16px;background:rgba(7,11,26,.88);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.2);z-index:2}
+#zoombar button{width:46px;height:46px;border-radius:12px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.08);color:#fff;font-size:20px;cursor:pointer}
+#zoombar button:hover{background:rgba(255,138,31,.35)}
+#zoompct{font:600 15px/1 var(--mono,monospace);color:#c8cfea;min-width:58px;text-align:center}
+#zoomcap{position:absolute;left:50%;top:18px;transform:translateX(-50%);max-width:90vw;font:500 16px/1.35 var(--font,sans-serif);color:#dfe5ff;text-align:center;padding:8px 14px;border-radius:12px;background:rgba(7,11,26,.85);z-index:2}
+</style>
+<div id="zoombox" role="dialog" aria-modal="true" aria-label="Figura ampliada">
+  <div id="zoomcap"></div>
+  <img id="zoomimg" alt="">
+  <div id="zoombar">
+    <button id="zout" aria-label="Alejar">−</button><span id="zoompct">100 %</span>
+    <button id="zin" aria-label="Acercar">+</button>
+    <button id="zfit" aria-label="Ajustar">⟲</button>
+    <button id="zclose" aria-label="Cerrar">✕</button>
+  </div>
+</div>
+<script>
+(() => {
+  const box = document.getElementById('zoombox'), img = document.getElementById('zoomimg');
+  const cap = document.getElementById('zoomcap'), pct = document.getElementById('zoompct');
+  let s = 1, tx = 0, ty = 0;
+  const MIN = 1, MAX = 6;
+  const draw = () => { img.style.transform = `translate(calc(-50% + ${tx}px), calc(-50% + ${ty}px)) scale(${s})`; pct.textContent = Math.round(s * 100) + ' %'; };
+  const reset = () => { s = 1; tx = 0; ty = 0; draw(); };
+  // Acercar o alejar manteniendo fijo el punto (px, py) de la pantalla
+  const zoomAt = (ns, px, py) => {
+    ns = Math.min(MAX, Math.max(MIN, ns));
+    const cx = px - innerWidth / 2, cy = py - innerHeight / 2;
+    tx = cx - (cx - tx) * ns / s; ty = cy - (cy - ty) * ns / s; s = ns;
+    if (s === 1) { tx = 0; ty = 0; }
+    draw();
+  };
+  const open = el => { img.src = el.src; img.alt = el.alt || ''; cap.textContent = el.alt || ''; cap.style.display = el.alt ? '' : 'none'; reset(); box.classList.add('on'); };
+  const close = () => box.classList.remove('on');
+  document.querySelectorAll('.fig img').forEach(el => el.addEventListener('click', e => { e.stopPropagation(); open(el); }));
+  document.getElementById('zin').onclick = e => { e.stopPropagation(); zoomAt(s * 1.5, innerWidth / 2, innerHeight / 2); };
+  document.getElementById('zout').onclick = e => { e.stopPropagation(); zoomAt(s / 1.5, innerWidth / 2, innerHeight / 2); };
+  document.getElementById('zfit').onclick = e => { e.stopPropagation(); reset(); };
+  document.getElementById('zclose').onclick = e => { e.stopPropagation(); close(); };
+  box.addEventListener('dblclick', e => zoomAt(s > 1.01 ? 1 : 2.5, e.clientX, e.clientY));
+  // Mientras la figura está abierta, teclado, rueda y gestos no cambian de diapositiva
+  const on = () => box.classList.contains('on');
+  addEventListener('keydown', e => {
+    if (!on()) return;
+    e.stopImmediatePropagation(); e.preventDefault();
+    if (e.key === 'Escape') close();
+    else if (e.key === '+' || e.key === '=') zoomAt(s * 1.25, innerWidth / 2, innerHeight / 2);
+    else if (e.key === '-') zoomAt(s / 1.25, innerWidth / 2, innerHeight / 2);
+    else if (e.key === '0') reset();
+    else if (e.key.startsWith('Arrow')) { const d = 60; if (e.key === 'ArrowLeft') tx += d; if (e.key === 'ArrowRight') tx -= d; if (e.key === 'ArrowUp') ty += d; if (e.key === 'ArrowDown') ty -= d; draw(); }
+  }, true);
+  addEventListener('wheel', e => { if (!on()) return; e.stopImmediatePropagation(); e.preventDefault(); zoomAt(s * Math.exp(-e.deltaY * 0.0015), e.clientX, e.clientY); }, {capture: true, passive: false});
+  ['touchstart', 'touchend', 'touchmove'].forEach(t => addEventListener(t, e => { if (on()) e.stopImmediatePropagation(); }, {capture: true, passive: true}));
+  // Arrastre con ratón o un dedo; pellizco con dos dedos
+  const pts = new Map(); let last = null, dist0 = 0, s0 = 1;
+  box.addEventListener('pointerdown', e => { if (e.target.closest('#zoombar')) return; box.setPointerCapture(e.pointerId); pts.set(e.pointerId, {x: e.clientX, y: e.clientY}); last = {x: e.clientX, y: e.clientY}; box.classList.add('drag');
+    if (pts.size === 2) { const [a, b] = [...pts.values()]; dist0 = Math.hypot(a.x - b.x, a.y - b.y); s0 = s; } });
+  box.addEventListener('pointermove', e => { if (!pts.has(e.pointerId)) return; pts.set(e.pointerId, {x: e.clientX, y: e.clientY});
+    if (pts.size === 2) { const [a, b] = [...pts.values()]; const d = Math.hypot(a.x - b.x, a.y - b.y); if (dist0) zoomAt(s0 * d / dist0, (a.x + b.x) / 2, (a.y + b.y) / 2); }
+    else if (last) { tx += e.clientX - last.x; ty += e.clientY - last.y; last = {x: e.clientX, y: e.clientY}; draw(); } });
+  const up = e => { pts.delete(e.pointerId); if (pts.size < 2) dist0 = 0; if (!pts.size) { last = null; box.classList.remove('drag'); } else { const p = [...pts.values()][0]; last = {x: p.x, y: p.y}; } };
+  box.addEventListener('pointerup', up); box.addEventListener('pointercancel', up);
+  // Clic en el fondo oscuro (sin arrastrar) cierra
+  let downAt = null;
+  box.addEventListener('mousedown', e => downAt = {x: e.clientX, y: e.clientY});
+  box.addEventListener('click', e => { if (e.target === box && downAt && Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) < 5 && s === 1) close(); });
 })();
 </script>
 </body>
