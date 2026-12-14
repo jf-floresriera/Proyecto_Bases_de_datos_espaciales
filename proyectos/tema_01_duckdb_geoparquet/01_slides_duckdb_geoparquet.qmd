@@ -1,125 +1,224 @@
 ---
 title: "DuckDB espacial y GeoParquet"
-subtitle: "Procesamiento analítico columnar frente a PostGIS: arquitectura, diseño experimental y resultados"
+subtitle: "Procesamiento analítico columnar y formatos nativos de nube frente a PostgreSQL/PostGIS · Tema 01"
 author: "Jesús Enrique Flores Riera y Raúl Andrés Posada Maldonado"
+date: today
 lang: es
+bibliography: references.bib
+csl: apa.csl
 format:
   revealjs:
-    theme: simple
+    theme: default
+    toc: true
+    toc-depth: 1
+    toc-title: "Tabla de contenidos"
     slide-number: true
-    code-fold: false
-    embed-resources: true
-    code-line-numbers: false
-    fig-align: center
-    footer: "Bases de datos espaciales 2026 · Tema 01 · Sesión 13A"
-execute:
-  echo: false
-  warning: false
-bibliography: references.bib
-jupyter: python3
+    hash-type: number
+    preview-links: auto
+    chalkboard: true
+    transition: fade
+    menu: true
+    width: 1280
+    height: 720
+    margin: 0.08
+    include-in-header:
+      text: |
+        <style>
+        .reveal #TOC nav > ul,
+        .reveal nav[role="doc-toc"] > ul {
+          display: block !important;
+          width: 100% !important;
+          column-count: 2 !important;
+          column-gap: 3em !important;
+          font-size: 0.73em !important;
+        }
+        .reveal #TOC nav > ul > li,
+        .reveal nav[role="doc-toc"] > ul > li {
+          break-inside: avoid !important;
+          page-break-inside: avoid !important;
+          margin-bottom: 0.8em !important;
+        }
+        .reveal #TOC nav > ul > li ul,
+        .reveal nav[role="doc-toc"] > ul > li ul {
+          column-count: 1 !important;
+          display: block !important;
+          font-size: 0.9em !important;
+          margin-left: 1.2em !important;
+        }
+        .diagrama-slide svg {
+          width: 100% !important;
+          height: auto !important;
+          max-height: 520px !important;
+        }
+        .reveal pre code {
+          font-size: 0.78em !important;
+          line-height: 1.25 !important;
+          max-height: 450px !important;
+        }
+        .reveal .slide img {
+          max-height: 470px;
+          object-fit: contain;
+        }
+        </style>
 ---
 
-```{python}
-#| label: setup-resultados
-#| include: false
+# Introducción y objetivos
 
-from pathlib import Path
+## Pregunta de investigación y objetivos
 
-import pandas as pd
+::: {style="font-size: 0.74em; line-height: 1.26;"}
+::: {.columns}
+::: {.column width="48%"}
+**Pregunta**
 
-RES = Path("resultados")
-r = pd.read_csv(RES / "resumen.csv")
-ing = dict(pd.read_csv(RES / "ingesta.csv").values)
-alm = pd.read_csv(RES / "almacenamiento.csv").set_index("almacenamiento")["mb"]
+* Con millones de geometrías y consultas analíticas, ¿conviene seguir en PostgreSQL/PostGIS o analizar archivos GeoParquet con DuckDB?
+* Y, sobre todo, ¿en qué casos **no** conviene?
 
+**Caso de estudio**
 
-def fila(exp, esc, param=None):
-    d = r[(r.experimento == exp) & (r.escenario == esc)]
-    if param is not None:
-        d = d[d.parametro.astype(str) == param]
-    return d.iloc[0]
-
-
-def ms(exp, esc, param=None):
-    return f"{fila(exp, esc, param).latencia_med * 1000:.0f} ms"
-
-
-def s(exp, esc, param=None):
-    return f"{fila(exp, esc, param).latencia_med:.2f} s".replace(".", ",")
-
-
-def veces(exp, a, b, pa=None, pb=None):
-    return f"{fila(exp, b, pb).latencia_med / fila(exp, a, pa).latencia_med:.1f}".replace(".", ",")
-
-
-def mb(x):
-    return f"{x:,.0f}".replace(",", ".")
-```
-
-## Agenda de la sesión {.smaller}
-
-| Bloque | Duración | Contenido |
-|:--|--:|:--|
-| Presentación | 30 min | Problema, arquitectura, diseño experimental y resultados |
-| Taller | 60 min | Del GeoParquet en la nube a PostGIS y de vuelta, en vivo |
-| Debate | 15 min | Preguntas orientadoras P1 y P2 |
-
-::: notes
-Tiempo: 0,5 minutos. Presentar al equipo y anunciar que todo lo que se muestra se puede reproducir con el contenedor del repositorio.
+* 2 279 533 huellas de edificios de Bogotá D. C. (Overture Maps 2026-11-18.0) [@overture2026buildings].
 :::
 
-# El problema {background-color="#f2f6fb"}
+::: {.column width="52%"}
+**Objetivos de aprendizaje**
 
-## El cuello de botella del SGBD relacional
-
-Una consulta analítica típica toca **pocas columnas de muchas filas**.
-
-- PostgreSQL guarda tuplas completas en páginas de 8 KiB: leer `height` obliga a leer también la geometría.
-- El ejecutor procesa una tupla a la vez: alto costo por fila en agregaciones masivas.
-- Los datos abiertos se publican en archivos, no en bases: hay que **ingerir antes de consultar**.
-
-::: notes
-Tiempo: 1,5 minutos. Ejemplo concreto: contar edificios por clase en Bogotá. PostGIS recorre 533 MB de páginas para responder una consulta que solo necesita dos columnas.
+1. Explicar por qué un motor columnar embebido supera a uno orientado a filas en cargas analíticas.
+2. Leer GeoParquet en la nube con empuje de predicados sobre la columna `bbox`.
+3. Medir con un protocolo justo: mismos datos, mismo contenedor, resultados verificados.
+4. Decidir qué carga va a cada motor: PostGIS **registra**, DuckDB **analiza**, GeoParquet **distribuye**.
 :::
+:::
+:::
+
+::: {.notes}
+- Presentar al equipo 01 (Jesús Flores y Raúl Posada) y la pregunta que guía la sesión.
+- Anunciar que todo lo que se muestra se reproduce con el contenedor y los scripts del repositorio.
+:::
+
+## Agenda de la sesión (105 minutos)
+
+::: {style="font-size: 0.72em; line-height: 1.24;"}
+
+| Bloque | Minutos | Contenido | Material |
+| :- | :-: | :--- | :-- |
+| **1. Presentación** | 30 | Problema, historia, arquitectura, diseño experimental, resultados y discusión | `01_slides_duckdb_geoparquet.qmd` |
+| **2. Taller guiado** | 60 | Del GeoParquet en la nube a PostGIS y de vuelta, en vivo | `01_taller_duckdb_geoparquet.qmd` |
+| **3. Debate** | 15 | Preguntas orientadoras P1 y P2, métricas y planes de ejecución | Resultados del informe |
+
+: {tbl-colwidths="[20,12,44,24]"}
+
+* Todas las cifras de esta presentación provienen de `resultados/resumen.csv`, `ingesta.csv` y `almacenamiento.csv`.
+:::
+
+::: {.notes}
+- Recordar la regla de tiempo: quien no habla lleva el reloj.
+:::
+
+# El problema: cargas analíticas en un SGBD orientado a filas
 
 ## Filas frente a columnas
 
-:::: {.columns}
+::: {.diagrama-slide}
+```{dot}
+//| label: dot-s01-filas-columnas
+//| fig-align: center
+//| fig-width: 10.5
+//| fig-height: 3.4
+//| echo: false
 
-::: {.column width="50%"}
-**Almacenamiento por filas** (PostgreSQL)
+digraph FilasColumnas {
+    graph [rankdir=LR, bgcolor="transparent", nodesep=0.3, ranksep=0.6];
+    node [shape=box, style="filled,rounded", fontname="Helvetica", fontsize=10, margin="0.14,0.10"];
+    edge [color="#475569", arrowhead=vee, arrowsize=0.75, penwidth=1.2];
 
+    q   [label="Consulta analítica\nSELECT clase, avg(height)\n(2 de 6 columnas)", fillcolor="#f1f5f9", color="#475569"];
+    pg  [label="PostgreSQL / PostGIS\nPáginas de 8 KiB con tuplas completas\nlee las 6 columnas, geometría incluida", fillcolor="#ffedd5", color="#ea580c"];
+    ddb [label="DuckDB / Parquet\nCada columna contigua y comprimida\nlee solo clase y height", fillcolor="#e0f2fe", color="#0284c7"];
+    r1  [label="E2 medido: 533 MB de páginas\n124,6 ms", fillcolor="#ffedd5", color="#ea580c"];
+    r2  [label="E2 medido: 0,6 MB leídos\n16,1 ms", fillcolor="#e0f2fe", color="#0284c7"];
+
+    q -> pg -> r1;
+    q -> ddb -> r2;
+}
 ```
-| id | clase | height | geom ... |
-| id | clase | height | geom ... |
-| id | clase | height | geom ... |
-```
-
-Óptimo para insertar, actualizar y leer un registro completo.
 :::
 
-::: {.column width="50%"}
-**Almacenamiento por columnas** (DuckDB, Parquet)
+::: {style="font-size: 0.70em; line-height: 1.22;"}
 
-```
-id:     ▮▮▮▮▮▮▮▮▮▮
-clase:  ▮▮▮▮▮▮▮▮▮▮
-height: ▮▮▮▮▮▮▮▮▮▮
-geom:   ▮▮▮▮▮▮▮▮▮▮
-```
-
-Lee solo las columnas pedidas y comprime mejor valores del mismo tipo.
+* Idea desarrollada en C-Store y MonetDB/X100 [@stonebraker2005cstore; @boncz2005x100; @abadi2013column].
 :::
 
-::::
+::: {.notes}
+- PostgreSQL es un motor OLTP: ideal para transacciones e integridad; en analítica desperdicia E/S leyendo tuplas completas.
+- Ninguna arquitectura es superior en abstracto: el patrón de acceso decide.
+:::
 
-Idea desarrollada en C-Store y MonetDB/X100 [@stonebraker2005cstore; @boncz2005x100; @abadi2013column].
+## Tres costos que no aportan a una consulta analítica
 
-::: notes
-Tiempo: 2 minutos. Subrayar que ninguna arquitectura es superior en abstracto: el patrón de acceso decide.
+::: {style="font-size: 0.74em; line-height: 1.26;"}
+
+| Costo | Qué ocurre en PostGIS | Respuesta de DuckDB |
+| :- | :--- | :--- |
+| **Filas completas** | Cada página del *heap* guarda tuplas enteras: leer `height` obliga a leer la geometría | Almacenamiento columnar: solo las columnas pedidas |
+| **Tupla a tupla** | Modelo iterador (Volcano): una llamada por registro, poca localidad de caché | Ejecución vectorizada: lotes de 2048 valores por operador |
+| **Socket TCP** | Todo resultado se serializa y cruza la red cliente-servidor | Biblioteca en el proceso: sin socket ni serialización |
+
+: {tbl-colwidths="[18,42,40]"}
+
+* Transferir resultados por el protocolo cliente-servidor puede dominar el tiempo de un análisis [@raasveldt2017hostage].
+:::
+
+::: {.notes}
+- El artículo «Don't Hold My Data Hostage» (PVLDB 2017) es el antecedente directo de DuckDB: si el cuello de botella es el socket, se elimina el socket.
+:::
+
+## Cliente-servidor frente a *in-process*
+
+::: {.diagrama-slide}
+```{dot}
+//| label: dot-s01-arquitecturas
+//| fig-align: center
+//| fig-width: 10.5
+//| fig-height: 3.6
+//| echo: false
+
+digraph Arquitecturas {
+    graph [rankdir=LR, bgcolor="transparent", nodesep=0.35, ranksep=0.55, compound=true];
+    node [shape=box, style="filled,rounded", fontname="Helvetica", fontsize=10, margin="0.14,0.10"];
+    edge [color="#475569", arrowhead=vee, arrowsize=0.75, penwidth=1.2, fontname="Helvetica", fontsize=9];
+
+    subgraph cluster_cs {
+        label="Cliente-servidor: PostgreSQL / PostGIS"; fontname="Helvetica"; fontsize=11; color="#ea580c"; style="rounded";
+        py1 [label="Script Python\n(cliente)", fillcolor="#f1f5f9", color="#475569"];
+        srv [label="Proceso servidor\npostgres", fillcolor="#ffedd5", color="#ea580c"];
+        heap [label="Heap + TOAST\níndice GiST", shape=cylinder, fillcolor="#ffedd5", color="#ea580c"];
+        py1 -> srv [label="SQL por TCP"];
+        srv -> py1 [label="filas serializadas"];
+        srv -> heap;
+    }
+    subgraph cluster_ip {
+        label="In-process: DuckDB"; fontname="Helvetica"; fontsize=11; color="#0284c7"; style="rounded";
+        py2 [label="Script Python\n+ DuckDB (biblioteca)", fillcolor="#e0f2fe", color="#0284c7"];
+        gp  [label="GeoParquet\nlocal o en S3", shape=cylinder, fillcolor="#e0f2fe", color="#0284c7"];
+        py2 -> gp [label="lectura directa"];
+    }
+}
+```
+:::
+
+::: {style="font-size: 0.70em; line-height: 1.22;"}
+
+* DuckDB se enlaza dentro de Python, R, Julia o el navegador (WASM) y entrega resultados en memoria (Arrow, pandas) [@raasveldt2019duckdb].
+:::
+
+::: {.notes}
+- Conecta con la semana 3: arquitectura cliente-servidor frente a embebida.
+- En nuestro equipo el viaje por el socket costó 0,36 ms frente a 0,17 ms en proceso (E0): lo retomamos en la discusión.
 :::
 
 ## Volumen leído: la ecuación del ahorro
+
+::: {style="font-size: 0.74em; line-height: 1.26;"}
 
 Para una consulta que usa $k$ de $m$ columnas y una fracción $s$ de los grupos de filas:
 
@@ -129,311 +228,724 @@ V_{\text{columnar}} \approx s \cdot \sum_{j=1}^{k} \frac{b_j}{c_j}
 V_{\text{filas}} \approx \sum_{j=1}^{m} b_j
 $$
 
-- $b_j$: bytes de la columna $j$; $c_j$: razón de compresión.
-- **Proyección** reduce $k$; **pushdown** reduce $s$; **compresión** aumenta $c_j$.
-
-::: notes
-Tiempo: 1,5 minutos. Esta ecuación organiza todos los experimentos: E2 ataca k, E1 ataca s y el orden de Hilbert mejora c y s a la vez.
+* $b_j$: bytes de la columna $j$; $c_j$: razón de compresión.
+* **Proyección** reduce $k$ (E2); **empuje de predicados** reduce $s$ (E1); el **orden de Hilbert** mejora $c_j$ y $s$ a la vez.
 :::
 
-# La arquitectura {background-color="#f2f6fb"}
+::: {.notes}
+- Esta ecuación organiza todos los experimentos del estudio.
+:::
+
+# Historia y adopción
+
+## Dos décadas de investigación antes de DuckDB
+
+::: {style="font-size: 0.72em; line-height: 1.24;"}
+
+| Año | Hito | Aporte |
+| :-: | :-- | :--- |
+| 2005 | C-Store | Almacenamiento por columnas [@stonebraker2005cstore] |
+| 2005 | MonetDB/X100 (CWI, Ámsterdam) | Ejecución vectorizada [@boncz2005x100] |
+| 2010 | Dremel (Google) | Columnas anidadas; inspira Parquet [@melnik2010dremel] |
+| 2013 | Apache Parquet | Formato columnar abierto de los lagos de datos [@parquet2026format] |
+| 2017 | *Don't Hold My Data Hostage* | El protocolo cliente-servidor como cuello de botella [@raasveldt2017hostage] |
+
+: {tbl-colwidths="[10,32,58]"}
+:::
+
+::: {.notes}
+- Hilo conductor: el grupo Database Architectures del CWI, que creó MonetDB y X100, es el mismo donde nace DuckDB.
+:::
+
+## De experimento académico a estándar de la industria
+
+::: {style="font-size: 0.64em; line-height: 1.16;"}
+
+| Año | DuckDB | GeoParquet y Parquet |
+| :-: | :--- | :--- |
+| 2018–2019 | Raasveldt y Mühleisen inician DuckDB; v0.1 en SIGMOD [@raasveldt2019duckdb] | — |
+| 2023 | Extensión `spatial` [@duckdb2023spatial] | GeoParquet 1.0.0 [@geoparquet2023v100] |
+| 2024 | DuckDB 1.0.0 (3 de junio) | GeoParquet 1.1: columna `bbox` [@geoparquet2024spec] |
+| 2025 | DuckDB 1.4 LTS [@duckdb2025v140] | Parquet e Iceberg adoptan `GEOMETRY` y `GEOGRAPHY` nativos [@cng2025geoparquet2] |
+| 2026 | 1.5: `GEOMETRY` en el núcleo [@duckdb2026v150]; 2.0.0 LTS el 21 de octubre [@duckdb2026v200] | Tipos geoespaciales nativos en Parquet [@parquet2026geotypes] |
+
+: {tbl-colwidths="[12,48,40]"}
+
+* El proyecto fija **DuckDB 2.0.1**, la versión que el propio equipo recomienda para producción.
+:::
+
+::: {.notes}
+- Los paquetes de Python de DuckDB superan 625 millones de descargas, con unos 40 millones al mes en 2026: no es un experimento de laboratorio.
+:::
+
+# Arquitectura: DuckDB espacial y GeoParquet
 
 ## DuckDB: una base analítica embebida
 
-- **En proceso**: vive dentro de Python, R o la terminal; sin servidor ni red [@raasveldt2019duckdb].
-- **Ejecución vectorizada**: opera sobre vectores de 2048 valores, no tupla a tupla.
-- **Paralela y con desborde a disco**: usa todos los núcleos y escribe a `temp_directory` cuando no cabe en memoria.
-- **Lee archivos directamente**: Parquet, CSV, JSON, local o en S3/HTTP.
+::: {style="font-size: 0.74em; line-height: 1.26;"}
+::: {.columns}
+::: {.column width="50%"}
+* **En proceso**: sin servidor, sin administración, sin red.
+* **Columnar y vectorizado**: vectores de 2048 valores por operador.
+* **Paralelo**: usa todos los núcleos.
+* **ACID** con MVCC.
+* **Desborde a disco** (`temp_directory`) al superar `memory_limit`.
+:::
+
+::: {.column width="50%"}
+**Extensiones usadas en el proyecto**
+
+* `spatial`: tipo `GEOMETRY` y funciones `ST_*` con nomenclatura de PostGIS [@duckdb2026spatial].
+* `httpfs`: lectura directa de HTTP y S3.
+* `postgres`: `ATTACH` a una base PostgreSQL [@duckdb2026postgres].
+:::
+:::
+:::
 
 ```sql
 SELECT clase, count(*)
-FROM 's3://overturemaps-us-west-2/release/.../*.parquet'
+FROM 's3://overturemaps-us-west-2/release/2026-11-18.0/theme=buildings/type=building/*.parquet'
 GROUP BY clase;
 ```
 
-::: notes
-Tiempo: 2 minutos. Contrastar con el protocolo cliente-servidor: transferir resultados grandes por socket es costoso [@raasveldt2017hostage].
+::: {.notes}
+- Contrastar con PostGIS: aquí no hay ingesta previa; el archivo es la base de datos.
 :::
 
-## La extensión `spatial`
+## Anatomía de un archivo Parquet
 
-- Tipo `GEOMETRY` y más de 150 funciones `ST_*` compatibles con la nomenclatura de PostGIS [@duckdb2026spatial].
-- Lectura y escritura de formatos con GDAL (`ST_Read`) y nativa de GeoParquet.
-- Índice **R-tree** sobre tablas persistidas [@guttman1984rtree].
-- Operador `SPATIAL_JOIN` para cruces por intersección.
-- Transformación de coordenadas con PROJ (`ST_Transform`).
+::: {.diagrama-slide}
+```{dot}
+//| label: dot-s02-parquet
+//| fig-align: center
+//| fig-width: 10.5
+//| fig-height: 3.4
+//| echo: false
 
-::: notes
-Tiempo: 1,5 minutos. La sintaxis familiar reduce la curva de aprendizaje para quien ya conoce PostGIS.
-:::
+digraph Parquet {
+    graph [rankdir=LR, bgcolor="transparent", nodesep=0.25, ranksep=0.45];
+    node [shape=box, style="filled,rounded", fontname="Helvetica", fontsize=10, margin="0.12,0.08"];
+    edge [color="#475569", arrowhead=vee, arrowsize=0.7, penwidth=1.1];
 
-## Parquet: el archivo como base de datos
+    f  [label="edificios.parquet", fillcolor="#f1f5f9", color="#475569"];
+    g1 [label="Grupo de filas 1\nid · clase · height\ngeometry (WKB) · bbox", fillcolor="#e0f2fe", color="#0284c7"];
+    g2 [label="Grupo de filas 2\n(columnas comprimidas)", fillcolor="#e0f2fe", color="#0284c7"];
+    gn [label="…  grupo de filas 45", fillcolor="#e0f2fe", color="#0284c7"];
+    pie [label="Pie del archivo\nesquema · min/max por columna y grupo\nmetadatos «geo»: CRS, WKB, tipos", fillcolor="#fef3c7", color="#d97706"];
 
+    f -> g1; f -> g2; f -> gn; f -> pie;
+}
 ```
-┌──────────────┬──────────────┬─────┬──────────────┬─────────────────────┐
-│ Grupo de     │ Grupo de     │ ... │ Grupo de     │ Pie del archivo:    │
-│ filas 1      │ filas 2      │     │ filas N      │ esquema y min/max   │
-│ (columnas    │              │     │              │ por columna y grupo │
-│ comprimidas) │              │     │              │                     │
-└──────────────┴──────────────┴─────┴──────────────┴─────────────────────┘
-```
-
-- Columnas agrupadas en **grupos de filas**, con estadísticas mínimo-máximo en el pie [@parquet2026format; @melnik2010dremel].
-- El lector consulta el pie **antes** de leer datos: puede saltarse grupos completos.
-
-::: notes
-Tiempo: 2 minutos. Esa lectura previa del pie es la que habilita el pushdown sobre almacenamiento de objetos con peticiones de rango HTTP.
 :::
 
-## GeoParquet 1.1: la columna `bbox`
+::: {style="font-size: 0.70em; line-height: 1.22;"}
 
-- Metadatos `geo`: columna geométrica, codificación WKB, CRS en PROJJSON [@geoparquet2024spec].
-- Columna estructurada `bbox {xmin, ymin, xmax, ymax}` por cada fila.
-- Sus estadísticas por grupo permiten **descartar grupos sin decodificar geometrías**.
+* El lector consulta el **pie antes que los datos**: lee solo las columnas pedidas y salta grupos completos [@parquet2026format].
+* En el estudio: 2 279 533 edificios en **45 grupos de 50 000 filas**.
+:::
+
+::: {.notes}
+- Codificación por diccionario y RLE, compresión ZSTD o Snappy por columna.
+- La lectura del pie es la que habilita el empuje de predicados sobre almacenamiento de objetos con peticiones de rango HTTP.
+:::
+
+## GeoParquet: geometrías dentro de Parquet
+
+::: {style="font-size: 0.72em; line-height: 1.24;"}
+
+| Versión | Año | Qué agrega | Uso |
+| :-: | :-: | :--- | :-- |
+| **1.0** | 2023 | Geometría en WKB y clave de metadatos `geo` (columna, codificación, CRS en PROJJSON, tipos) [@geoparquet2023v100] | Intercambio |
+| **1.1** | 2024 | Columna de cobertura `bbox {xmin, ymin, xmax, ymax}` cuyas estadísticas permiten filtrar sin decodificar geometrías [@geoparquet2024spec] | **Producción** (este proyecto) |
+| **2.0** | 2025–2026 | Tipos nativos `GEOMETRY` y `GEOGRAPHY` de Parquet con estadísticas espaciales [@cng2025geoparquet2; @parquet2026geotypes] | Ecosistema en transición |
+
+: {tbl-colwidths="[10,10,58,22]"}
+
+* WKB es el mismo formato binario de *Simple Features* que PostGIS entiende (semana 3) [@ogc2011sfa].
+:::
+
+::: {.notes}
+- La comunidad recomienda seguir con 1.1 en producción mientras el ecosistema adopta los tipos nativos.
+:::
+
+## Empuje de predicados sobre la columna `bbox`
 
 ```sql
-WHERE bbox.xmin <= -74.05 AND bbox.xmax >= -74.10
-  AND bbox.ymin <= 4.67   AND bbox.ymax >= 4.60
-  AND ST_Intersects(geometry, ST_MakeEnvelope(-74.10, 4.60, -74.05, 4.67))
+SELECT count(*) FROM 'edificios.parquet'
+WHERE bbox.xmin <= -74.0775 AND bbox.xmax >= -74.0925      -- se evalúa contra min/max del pie
+  AND bbox.ymin <=   4.6455 AND bbox.ymax >=   4.6295
+  AND ST_Intersects(geometry, ST_MakeEnvelope(-74.0925, 4.6295, -74.0775, 4.6455));
 ```
 
-::: notes
-Tiempo: 2 minutos. El filtro sobre bbox es grueso pero barato; ST_Intersects es exacto pero caro. Se combinan.
+::: {style="font-size: 0.74em; line-height: 1.26;"}
+
+* Si el rango `[min, max]` de un grupo no toca la ventana, **el grupo no se lee**: ni se descomprime ni se descarga.
+* El filtro sobre `bbox` es grueso pero barato; `ST_Intersects` es exacto pero caro: se combinan, como `&&` y `ST_Intersects` en PostGIS.
+:::
+
+::: {.notes}
+- Mismo patrón de filtrado en dos etapas que el curso estudia con GiST: caja primero, geometría exacta después.
 :::
 
 ## El orden importa: curva de Hilbert
 
-- El pushdown solo funciona si los grupos de filas son **espacialmente compactos**.
-- Ordenar por la curva de Hilbert agrupa vecinos en el mismo grupo [@hilbert1891; @kamel1994hilbert].
+::: {.columns}
+::: {.column width="45%"}
+![](resultados/figuras/p1_curva_hilbert.png){fig-align="center" .lightbox}
+:::
+
+::: {.column width="55%"}
+::: {style="font-size: 0.72em; line-height: 1.24;"}
+
+* El empuje solo funciona si cada grupo de filas es **espacialmente compacto** [@hilbert1891; @kamel1994hilbert].
+:::
 
 ```sql
 COPY (SELECT * FROM edificios
       ORDER BY ST_Hilbert(geometry,
-               ST_Extent(ST_MakeEnvelope(-74.23, 4.47, -73.99, 4.83))))
-TO 'edificios_hilbert.parquet' (FORMAT parquet, ROW_GROUP_SIZE 50000);
+        ST_Extent(ST_MakeEnvelope(
+          -74.23, 4.47, -73.99, 4.83))))
+TO 'edificios_hilbert.parquet'
+  (FORMAT parquet,
+   ROW_GROUP_SIZE 50000);
 ```
 
-Sin orden, cada grupo cubre toda la ciudad y sus estadísticas no descartan nada.
+::: {style="font-size: 0.72em; line-height: 1.24;"}
 
-::: notes
-Tiempo: 1,5 minutos. Esta es la hipótesis H2 que se pone a prueba en E1.
+* Sin orden, cada grupo cubre toda la ciudad y sus estadísticas no descartan nada.
+:::
+:::
 :::
 
-## PostGIS y DuckDB: dos diseños distintos {.smaller}
+::: {.notes}
+- Figura generada por `scripts/06_figuras_presentacion.py`.
+- Ordenar también mejora la compresión: el GeoParquet del estudio pasó de 293 a 189 MB.
+:::
 
-| Dimensión | PostGIS | DuckDB espacial |
-|:--|:--|:--|
-| Arquitectura | Cliente-servidor | En proceso |
-| Almacenamiento | Filas en páginas de 8 KiB | Columnas comprimidas |
+## Evidencia con los datos del taller
+
+![](resultados/figuras_taller/t3_grupos_de_filas.png){fig-align="center" width="92%" .lightbox}
+
+::: {style="font-size: 0.68em; line-height: 1.2;"}
+
+* Mismos 117 895 edificios: con orden de Hilbert, **4 de 12 grupos** tocan la ventana de la Ciudad Universitaria; en orden pseudoaleatorio, **12 de 12**.
+:::
+
+::: {.notes}
+- Figura generada por `scripts/05_figuras_taller.py` a partir de las estadísticas del pie de los dos archivos.
+- Los tamaños (11,8 MB frente a 16,6 MB) dependen de la versión de DuckDB que escribe el archivo.
+:::
+
+## PostGIS y DuckDB: dos diseños distintos
+
+::: {style="font-size: 0.70em; line-height: 1.22;"}
+
+| Dimensión | PostgreSQL / PostGIS | DuckDB espacial |
+| :- | :-- | :-- |
+| Arquitectura | Cliente-servidor, multiusuario | En proceso (biblioteca) |
+| Almacenamiento | Filas en páginas de 8 KiB + TOAST | Columnas comprimidas |
 | Ejecución | Tupla a tupla (Volcano) | Vectorizada |
-| Índice espacial | GiST, R-tree generalizado [@hellerstein1995gist] | R-tree en tablas; estadísticas en Parquet |
-| Concurrencia | MVCC, muchos escritores | Un escritor por archivo |
-| Fortaleza | Sistema de registro transaccional | Análisis sobre archivos y lagos de datos |
+| Índice espacial | GiST (árbol R generalizado), SP-GiST, BRIN [@hellerstein1995gist] | R-tree en tablas; estadísticas min/max en Parquet [@duckdbrtree] |
+| Concurrencia | MVCC, muchos escritores | Un proceso escritor [@duckdbconcurrency] |
+| Madurez espacial | Más de 20 años: topología, pgRouting, ráster [@postgis2026manual] | Reciente, en evolución rápida |
 
-::: notes
-Tiempo: 2 minutos. No es una competencia: son complementarios. La pregunta es qué carga va a cada motor.
+: {tbl-colwidths="[20,40,40]"}
 :::
 
-# Diseño experimental {background-color="#f2f6fb"}
-
-## Preguntas e hipótesis {.smaller}
-
-- **P1.** ¿Cuánto ganan el almacenamiento columnar y el pushdown frente a un recorrido indexado en PostGIS?
-- **P2.** ¿Qué volumen soporta DuckDB antes de degradarse por paginación a disco?
-
-- **H1.** En ventanas pequeñas PostGIS compite; en ventanas grandes y agregaciones gana DuckDB (E1, E2, E3).
-- **H2.** El pushdown solo es efectivo con el archivo ordenado espacialmente (E1).
-- **H3.** Bajo límite de memoria DuckDB desborda a disco y se degrada de forma gradual (E3, E4).
-
-::: notes
-Tiempo: 1,5 minutos. Cada hipótesis tiene un experimento que puede refutarla.
+::: {.notes}
+- Comparación de arquitectura, no de velocidad: la pregunta es qué carga va a cada motor.
 :::
 
-## Metodología de trabajo
+# Aplicaciones en la industria y caso propio
 
-```{mermaid}
-%%| label: fig-metodologia
-%%| fig-cap: "Flujo reproducible del proyecto: cada fase es un script versionado."
-flowchart LR
-  A["00 Descarga<br/>Overture S3"] --> B["01 Preparación<br/>Hilbert, aleatorio,<br/>R-tree, CSV"]
-  B --> C["02 Carga PostGIS<br/>COPY + GiST"]
-  C --> D["03 Benchmark<br/>E0 a E4"]
-  D --> E["04 Resumen<br/>y figuras"]
-  E --> F["Informe,<br/>slides y taller"]
+## El mapa abierto del planeta se distribuye en GeoParquet
+
+::: {style="font-size: 0.74em; line-height: 1.26;"}
+::: {.columns}
+::: {.column width="50%"}
+**Overture Maps Foundation**
+
+* Amazon, Meta, Microsoft y TomTom publican edificaciones, vías y lugares en GeoParquet sobre S3.
+* Su documentación usa DuckDB para descargar solo lo necesario [@overturedocsduckdb].
+* De ahí salen los edificios de Bogotá de este proyecto.
+:::
+
+::: {.column width="50%"}
+**Ecosistema**
+
+* GDAL ≥ 3.8, GeoPandas, QGIS, Apache Sedona, CARTO e Iceberg leen el formato.
+* Mismo patrón en Source Cooperative, Google Open Buildings y Planetary Computer.
+* DuckDB-WASM ejecuta SQL espacial en el navegador; GeoLibre lo usa para abrir GeoParquet y PMTiles sin servidor [@wu2026geolibre].
+:::
+:::
+:::
+
+::: {.notes}
+- Cifra de terceros para contexto: el equipo de DuckDB cruzó 58 millones de viajes de Citi Bike con 310 barrios de Nueva York en unos 30 s con el operador SPATIAL_JOIN (versión 1.3), frente a unos 30 minutos sin optimizar [@willison2025spatialjoins]. No es medición nuestra.
+:::
+
+## Caso propio: monitoreo de enfermedades del maíz
+
+::: {.diagrama-slide}
+```{dot}
+//| label: dot-s03-caso-tesis
+//| fig-align: center
+//| fig-width: 10.5
+//| fig-height: 2.6
+//| echo: false
+
+digraph Tesis {
+    graph [rankdir=LR, bgcolor="transparent", nodesep=0.3, ranksep=0.5];
+    node [shape=box, style="filled,rounded", fontname="Helvetica", fontsize=10, margin="0.14,0.10"];
+    edge [color="#475569", arrowhead=vee, arrowsize=0.75, penwidth=1.2];
+
+    app [label="App Flutter\ncaptura en campo", fillcolor="#f1f5f9", color="#475569"];
+    api [label="API FastAPI\nvalidación", fillcolor="#f1f5f9", color="#475569"];
+    pg  [label="PostGIS\nlotes · observaciones", shape=cylinder, fillcolor="#ffedd5", color="#ea580c"];
+    ddb [label="DuckDB en memoria\nATTACH postgres", fillcolor="#e0f2fe", color="#0284c7"];
+    gp  [label="GeoParquet\nexportación analítica", fillcolor="#fef3c7", color="#d97706"];
+
+    app -> api -> pg -> ddb -> gp;
+}
 ```
-
-- Un único contenedor Docker con DuckDB 2.0.1 y PostGIS 3.5 / PostgreSQL 17, limitado a 4 CPU y 6 GB.
-- Datos: `{python} f"{int(ing['filas']):,}".replace(",", ".")` edificios de Bogotá, Overture Maps 2026-11-18.0 [@overture2026buildings].
-
-::: notes
-Tiempo: 2 minutos. Mostrar el repositorio: scripts numerados, commits progresivos y resultados en CSV.
 :::
 
-## Protocolo de medición {.smaller}
+::: {style="font-size: 0.70em; line-height: 1.22;"}
 
-Basado en las recomendaciones de @raasveldt2018fair y @jain1991art:
-
-- **Proceso aislado** por escenario, con una ejecución de calentamiento descartada.
-- **5 repeticiones** (3 en E3 y E4); se reporta **mediana y rango intercuartílico**.
-- **Firma del resultado** (MD5): todos los escenarios de una consulta deben devolver lo mismo.
-- **Planes guardados**: `EXPLAIN ANALYZE` en DuckDB y `EXPLAIN (ANALYZE, BUFFERS)` en PostGIS.
-
-::: notes
-Tiempo: 1 minuto. La firma es la que garantiza que no comparamos consultas distintas.
+* Implementado el 7 de octubre de 2026 (commit `c45ae22`, en `antecedentes/`): PostGIS registra, DuckDB analiza.
+* **Lecciones corregidas en este proyecto**: SQL armado con *f-strings* (riesgo de inyección) → parámetros enlazados (`?`); archivo sin verificar la clave `geo` → auditoría en el taller.
 :::
 
-## Métricas registradas
-
-| Métrica | DuckDB | PostGIS |
-|:--|:--|:--|
-| CPU | tiempo de CPU del proceso | suma de procesos del servidor y sus trabajadores |
-| Memoria pico | RSS máximo sobre la línea base | `RssAnon` muestreado cada 20 ms |
-| E/S | bytes leídos (`/proc/self/io`) | búferes × 8 KiB |
-
-::: notes
-Tiempo: 1 minuto. Ambas imágenes corren emuladas en un Mac ARM: los valores absolutos se inflan, las razones se mantienen.
+::: {.notes}
+- Así llegó el autor al tema: el patrón ya funcionaba en la tesis de maestría antes del curso.
 :::
 
-# Resultados {background-color="#f2f6fb"}
+## ¿Cuándo usar cada uno?
+
+::: {style="font-size: 0.72em; line-height: 1.24;"}
+
+| Situación | Herramienta recomendada |
+| :--- | :-- |
+| Edición concurrente, integridad referencial, permisos, topología, pgRouting, ráster | **PostGIS** |
+| Análisis sobre millones de filas o datos publicados como archivos | **DuckDB + GeoParquet ordenado** |
+| Análisis sobre datos que ya viven en PostGIS | **DuckDB con `ATTACH` a PostGIS** |
+| Distribución de datos a otros equipos o a la nube | **GeoParquet 1.1 con columna `bbox`** |
+| Clientes SIG conectados en vivo (QGIS, ArcGIS Pro) | **PostGIS** |
+
+: {tbl-colwidths="[62,38]"}
+
+* No es un reemplazo: son **complementarios**.
+:::
+
+::: {.notes}
+- La recomendación de PostGIS como sistema de registro se apoya en su diseño transaccional, no en una medición propia.
+:::
+
+## Limitaciones de DuckDB y GeoParquet
+
+::: {style="font-size: 0.72em; line-height: 1.24;"}
+
+| Limitación | Consecuencia |
+| :- | :--- |
+| **Un solo proceso escritor** | No reemplaza un servidor multiusuario de edición [@duckdbconcurrency] |
+| **R-tree limitado** | Solo acelera filtros con argumento constante; no libera memoria mientras existe [@duckdbrtree] |
+| **GeoParquet sin índice interno** | La poda depende del orden físico y del tamaño de los grupos de filas |
+| **Memoria** | Al superar `memory_limit` desborda a disco y, al límite, falla (E4) |
+| **Ecosistema en transición** | GeoParquet 1.1 frente a tipos nativos 2.0; no todas las herramientas leen ambos |
+| **Madurez** | Sin topología persistente ni ráster; DuckDB 2.0 cambia el formato de archivo |
+
+: {tbl-colwidths="[30,70]"}
+:::
+
+::: {.notes}
+- Estas limitaciones son las razones por las que PostGIS sigue siendo el sistema de registro.
+:::
+
+# Diseño experimental
+
+## Preguntas orientadoras e hipótesis
+
+::: {style="font-size: 0.74em; line-height: 1.26;"}
+::: {.columns}
+::: {.column width="46%"}
+**Preguntas del catálogo de temas** [@rodriguez2026bde]
+
+* **P1.** ¿En qué magnitud reducen el formato columnar y el empuje de predicados el filtrado espacial frente a un escaneo indexado en PostGIS?
+* **P2.** ¿Cuál es el límite de volumen que DuckDB procesa en memoria antes de degradarse por paginación en disco?
+:::
+
+::: {.column width="54%"}
+**Hipótesis**
+
+* **H1.** GiST compite en ventanas pequeñas; DuckDB gana en ventanas grandes, agregaciones y cruces (E1, E2, E3).
+* **H2.** El filtro `bbox` solo reduce la lectura si el archivo está ordenado espacialmente (E1).
+* **H3.** Con menos memoria de la necesaria, DuckDB desborda a disco de forma gradual y, al límite, falla (E3, E4).
+:::
+:::
+:::
+
+::: {.notes}
+- Cada hipótesis tiene un experimento que puede refutarla.
+:::
+
+## Datos, entorno y flujo reproducible
+
+::: {.diagrama-slide}
+```{dot}
+//| label: dot-s04-flujo
+//| fig-align: center
+//| fig-width: 10.5
+//| fig-height: 2.4
+//| echo: false
+
+digraph Flujo {
+    graph [rankdir=LR, bgcolor="transparent", nodesep=0.25, ranksep=0.4];
+    node [shape=box, style="filled,rounded", fontname="Helvetica", fontsize=9.5, margin="0.12,0.08"];
+    edge [color="#475569", arrowhead=vee, arrowsize=0.7, penwidth=1.1];
+
+    a [label="00 Descarga\nOverture S3", fillcolor="#f1f5f9", color="#475569"];
+    b [label="01 Preparación\nHilbert, aleatorio,\nR-tree, CSV", fillcolor="#e0f2fe", color="#0284c7"];
+    c [label="02 Carga PostGIS\nCOPY + GiST", fillcolor="#ffedd5", color="#ea580c"];
+    d [label="03 Benchmark\nE0 a E4", fillcolor="#f3e8ff", color="#7e22ce"];
+    e [label="04 Resumen\ny figuras", fillcolor="#dcfce7", color="#16a34a"];
+    f [label="05 · 06 Figuras\ntaller y slides", fillcolor="#dcfce7", color="#16a34a"];
+
+    a -> b -> c -> d -> e -> f;
+}
+```
+:::
+
+::: {style="font-size: 0.68em; line-height: 1.2;"}
+
+* **Datos**: 2 279 533 edificios de Bogotá (Overture 2026-11-18.0) y grilla de **4320 celdas de 500 m** construida en EPSG:9377.
+* **Entorno**: un contenedor con PostGIS 17-3.5 y DuckDB 2.0.1, limitado a **4 CPU y 6 GB**; los motores corren uno tras otro.
+:::
+
+::: {.notes}
+- Equipo anfitrión: Apple M de 10 núcleos y 16 GB; la imagen amd64 corre emulada, igual para los dos motores.
+- PostgreSQL con shared_buffers 1 GB, work_mem 64 MB y jit apagado; DuckDB con 4 hilos.
+:::
+
+## Matriz experimental y protocolo
+
+::: {style="font-size: 0.68em; line-height: 1.2;"}
+
+| Código | Consulta | Escenarios |
+| :-: | :-- | :--- |
+| **E0** | `SELECT 1` | En proceso frente a cliente-servidor |
+| **E1** | Ventanas del 1 %, 10 % y 50 % del área | GeoParquet ordenado, desordenado, sin `bbox`; tabla DuckDB con R-tree; PostGIS con GiST |
+| **E2** | Conteo y altura media por clase | DuckDB (GeoParquet y tabla) frente a PostGIS |
+| **E3** | Edificios × grilla de 500 m | DuckDB con `memory_limit` de 256 MB a 2 GB; PostGIS con GiST |
+| **E4** | Ordenar por Hilbert y escribir | DuckDB con `memory_limit` de 128 MB a 2 GB |
+
+: {tbl-colwidths="[10,32,58]"}
+
+* Proceso nuevo por escenario, un calentamiento descartado y **5 repeticiones** (3 en E3 y E4); mediana e IQR [@jain1991art; @raasveldt2018fair].
+* **Huella MD5** del resultado: solo se comparan escenarios que devuelven lo mismo. Todas coincidieron.
+* Métricas: latencia, CPU, memoria pico, bytes leídos y planes (`EXPLAIN ANALYZE`; `EXPLAIN (ANALYZE, BUFFERS)`).
+:::
+
+::: {.notes}
+- La huella es la que garantiza que no comparamos consultas distintas.
+:::
+
+# Resultados
 
 ## Ingesta y almacenamiento
 
-![](resultados/figuras/almacenamiento.png){fig-align="center" width="85%"}
+![](resultados/figuras/almacenamiento.png){fig-align="center" width="80%" .lightbox}
 
-- PostGIS necesitó `{python} f"{ing['copy_edificios'] + ing['indice_gist_edificios']:.1f}".replace(".", ",")` s de `COPY` e índice antes de la primera consulta; DuckDB consulta el archivo en cuanto existe.
-- El GeoParquet ordenado ocupa `{python} mb(alm['GeoParquet ordenado (Hilbert)'])` MB frente a `{python} mb(ing['mb_total_postgis'])` MB de PostGIS.
+::: {style="font-size: 0.68em; line-height: 1.2;"}
 
-::: notes
-Tiempo: 1 minuto.
+* **189 MB** en GeoParquet ordenado frente a **806 MB** en PostGIS (tabla + GiST + PK + B-tree): **4,3 veces menos**. El orden de Hilbert bajó el archivo de 293 a 189 MB.
+* PostGIS necesitó **11,8 s de `COPY` y 2,7 s de GiST** antes de la primera consulta; DuckDB lee el archivo tal cual.
 :::
 
-## E1: filtro por ventana
-
-![](resultados/figuras/e1_ventanas.png){fig-align="center" width="100%"}
-
-- 1 %: R-tree de DuckDB `{python} ms("E1", "duckdb_tabla_rtree", "1%")`, GeoParquet ordenado `{python} ms("E1", "duckdb_hilbert_bbox", "1%")`, PostGIS `{python} ms("E1", "postgis_gist", "1%")`.
-- 50 %: PostGIS `{python} veces("E1", "duckdb_hilbert_bbox", "postgis_gist", "50%", "50%")` veces más lento que el GeoParquet ordenado.
-
-::: notes
-Tiempo: 2 minutos. PostGIS compite en ventanas pequeñas gracias al GiST; a medida que crece la ventana domina el costo de leer tuplas completas.
+::: {.notes}
+- Fuente: resultados/almacenamiento.csv e ingesta.csv.
 :::
 
-## E1: evidencia del pushdown
+## E1: filtro espacial por ventana
 
-![](resultados/figuras/e1_pushdown.png){fig-align="center" width="80%"}
+![](resultados/figuras/e1_ventanas.png){fig-align="center" width="100%" .lightbox}
 
-- Archivo ordenado: lee **`{python} fila("E1", "duckdb_hilbert_bbox", "1%").grupos_leidos`** grupos de filas.
-- Archivo desordenado: lee **`{python} fila("E1", "duckdb_aleatorio_bbox", "1%").grupos_leidos`**: mismo formato, `{python} veces("E1", "duckdb_hilbert_bbox", "duckdb_aleatorio_bbox", "1%", "1%")` veces más lento.
+::: {style="font-size: 0.68em; line-height: 1.2;"}
 
-::: notes
-Tiempo: 2 minutos. Mensaje clave: el formato habilita el pushdown, pero solo el orden espacial lo hace efectivo. Confirma H2.
+* **1 %**: R-tree de DuckDB 11 ms, GeoParquet ordenado 24 ms, PostGIS con GiST 37 ms.
+* **50 %**: GeoParquet ordenado 298 ms frente a 478 ms de PostGIS: **1,6 veces** más rápido.
+:::
+
+::: {.notes}
+- Al crecer la ventana, GiST devuelve más candidatos que se recuperan fila por fila del heap; DuckDB recorre columnas comprimidas con varios hilos.
+:::
+
+## E1: evidencia del empuje de predicados
+
+![](resultados/figuras/e1_pushdown.png){fig-align="center" width="82%" .lightbox}
+
+::: {style="font-size: 0.68em; line-height: 1.2;"}
+
+* Ordenado + `bbox`: **6 de 45 grupos**, 19,9 MB leídos, 23,5 ms.
+* Desordenado + `bbox`: 45 de 45 grupos, 304,5 MB, **7,3 veces** más lento; sin `bbox`: **10,7 veces** más lento.
+:::
+
+::: {.notes}
+- Fuente: resultados/planes/E1_duckdb_*_1pct.txt («Row Groups Scanned»). Confirma H2.
 :::
 
 ## E2: agregación por clase
 
-![](resultados/figuras/e2_agregacion.png){fig-align="center" width="85%"}
+![](resultados/figuras/e2_agregacion.png){fig-align="center" width="82%" .lightbox}
 
-DuckDB leyó menos de 1 MB (solo `clase` y `height`); PostGIS recorrió `{python} mb(fila("E2", "postgis").bytes_leidos_mb)` MB de páginas y tardó `{python} veces("E2", "duckdb_geoparquet", "postgis")` veces más.
+::: {style="font-size: 0.68em; line-height: 1.2;"}
 
-::: notes
-Tiempo: 1,5 minutos. Es la proyección de columnas de la ecuación en su forma más pura.
+* DuckDB sobre GeoParquet: **16,1 ms** y 0,6 MB leídos (solo `clase` y `height`).
+* PostGIS: **124,6 ms** y 533 MB de páginas, geometrías incluidas: **7,8 veces** más.
 :::
 
-## E3: cruce espacial grilla × edificios
+::: {.notes}
+- Es la proyección de columnas de la ecuación del ahorro en su forma más pura.
+:::
 
-![](resultados/figuras/e3_cruce.png){fig-align="center" width="85%"}
+## E3: cruce espacial edificios × grilla
 
-DuckDB `{python} s("E3", "duckdb_geoparquet", "2GB")` con cualquier límite de memoria; PostGIS `{python} s("E3", "postgis_gist", "work_mem 64MB")` con `{python} f"{fila('E3', 'postgis_gist', 'work_mem 64MB').cpu_med:.1f}".replace(".", ",")` s de CPU en paralelo.
+![](resultados/figuras/e3_cruce.png){fig-align="center" width="82%" .lightbox}
 
-::: notes
-Tiempo: 1,5 minutos. El lado de construcción del cruce (la grilla) es pequeño, por eso el límite de memoria no afectó a DuckDB. Para presionar la memoria se diseñó E4.
+::: {style="font-size: 0.68em; line-height: 1.2;"}
+
+* DuckDB: **≈ 1,0 s** con cualquier límite de 256 MB a 2 GB (3,7 s de CPU).
+* PostGIS con GiST y 4 trabajadores: **6,9 s** (26,8 s de CPU).
+:::
+
+::: {.notes}
+- DuckDB construye un R-tree temporal sobre el lado pequeño (4320 celdas) y recorre el archivo una vez: por eso el límite de memoria no lo afecta. Para presionar la memoria se diseñó E4.
 :::
 
 ## E4: el límite de memoria
 
-![](resultados/figuras/e4_memoria.png){fig-align="center" width="85%"}
+![](resultados/figuras/e4_memoria.png){fig-align="center" width="82%" .lightbox}
 
-- Con 2 GB la ordenación cabe en memoria: `{python} s("E4", "duckdb_ordenar_escribir", "2GB")`.
-- Con 256 MB desborda `{python} mb(fila("E4", "duckdb_ordenar_escribir", "256MB").temp_pico_mb)` MB a disco y tarda `{python} veces("E4", "duckdb_ordenar_escribir", "duckdb_ordenar_escribir", "2GB", "256MB")` veces más; con 128 MB falla.
+::: {style="font-size: 0.68em; line-height: 1.2;"}
 
-::: notes
-Tiempo: 2 minutos. Respuesta a P2: la degradación es gradual mientras exista temp_directory; el límite duro aparece cuando ni el desborde basta.
+* 2 GB: **0,83 s** sin desborde · 256 MB: **3,59 s** y 1,2 GB escritos a disco (4,3 veces más lento) · 128 MB: **falla** (`OutOfMemoryException`).
 :::
 
-## Contraste de hipótesis {.smaller}
+::: {.notes}
+- Respuesta a P2: la degradación es gradual mientras exista temp_directory; el límite duro aparece cuando ni el desborde alcanza.
+:::
+
+# Discusión
+
+## Contraste de hipótesis
+
+::: {style="font-size: 0.70em; line-height: 1.22;"}
 
 | | Veredicto | Evidencia |
-|:-|:------------------------|:---|
-| H1 | **Parcial.** PostGIS compite en ventanas pequeñas sin ganar; DuckDB gana en ventanas grandes, agregaciones y cruces | E1, E2, E3 |
-| H2 | **Confirmada.** `{python} fila("E1", "duckdb_hilbert_bbox", "1%").grupos_leidos` grupos con orden de Hilbert frente a `{python} fila("E1", "duckdb_aleatorio_bbox", "1%").grupos_leidos` sin orden | E1 |
-| H3 | **Confirmada en E4.** Desborde gradual hasta 256 MB; falla con 128 MB | E4 |
+| :-: | :--- | :-- |
+| **H1** | **Parcial.** PostGIS compite en la ventana del 1 % (37 ms) sin ganar al GeoParquet ordenado (24 ms) ni al R-tree (11 ms); DuckDB gana al crecer la ventana (1,6×), en agregaciones (7,8×) y cruces (6,9×) | E1, E2, E3 |
+| **H2** | **Confirmada.** 6 de 45 grupos con orden de Hilbert frente a 45 de 45 sin orden (7,3× más lento) | E1 |
+| **H3** | **Confirmada para operaciones que materializan** (E4: de 0,83 a 3,59 s y falla con 128 MB); no se observó en E3 | E3, E4 |
 
-**Limitaciones:** un solo nodo, emulación x86 en ARM, caché caliente, sin escritura concurrente.
-
-::: notes
-Tiempo: 1,5 minutos. Ser honestos con las amenazas a la validez: los valores absolutos dependen del hardware, las razones y los planes son el resultado transferible.
+: {tbl-colwidths="[8,72,20]"}
 :::
 
-## ¿Cuándo usar cada uno? {.smaller}
-
-| Situación | Herramienta |
-|:----------------|:------------|
-| Edición concurrente, integridad, permisos, topología | **PostGIS** |
-| Análisis sobre millones de filas o datos publicados como archivos | **DuckDB + GeoParquet ordenado** |
-| Análisis sobre datos que ya viven en PostGIS | **DuckDB con `ATTACH` a PostGIS** |
-| Distribución de datos a otros equipos o a la nube | **GeoParquet con columna `bbox`** |
-
-::: notes
-Tiempo: 1 minuto.
+::: {.notes}
+- H1 se confirma solo en parte: esperábamos que GiST pudiera ganar en la ventana pequeña y no ocurrió.
 :::
 
-## Conclusión
+## ¿Formato o arquitectura?
 
-<br>
+::: {style="font-size: 0.74em; line-height: 1.26;"}
 
-::: {.r-fit-text}
-PostGIS **registra**, DuckDB **analiza**,
-
-GeoParquet **distribuye**.
+* **E0**: el viaje por el socket costó **0,36 ms** (PostGIS) frente a **0,17 ms** (DuckDB en proceso): menos de 1 ms.
+* Nuestras consultas devuelven agregados pequeños, así que la ganancia viene de:
+  * **qué se lee**: columnas comprimidas (E2: 0,6 MB frente a 533 MB);
+  * **cuánto se lee**: poda de grupos con archivo ordenado (E1: 6 de 45);
+  * **cómo se procesa**: operador de cruce espacial y ejecución vectorizada (E3: 1 s frente a 6,9 s).
+* Con índice en ambos lados, DuckDB mantiene la ventaja: R-tree 11 ms frente a GiST 37 ms (1 %); 246 frente a 478 ms (50 %).
 :::
 
-::: notes
-Tiempo: 0,5 minutos. Transición al taller: vamos a recorrer exactamente ese flujo con datos reales.
+::: {.notes}
+- El costo del socket crece cuando el resultado es grande y debe serializarse [@raasveldt2017hostage]; aquí no ocurre.
 :::
 
-# Taller en vivo {background-color="#f2f6fb"}
+## Validez y límites del estudio
 
-## Agenda del taller (60 minutos) {.smaller}
+::: {style="font-size: 0.72em; line-height: 1.24;"}
+::: {.columns}
+::: {.column width="50%"}
+**Amenazas a la validez**
 
-| Momento | Min | Actividad y verificación |
-|:-|-:|:------------------------------|
-| 0 | 5 | Entorno y extensiones · versiones y conexión a PostGIS |
-| A | 15 | Zona de Overture ordenada por Hilbert · metadatos `geo` |
-| B | 10 | `COPY` a PostGIS e índice GiST · mismo conteo |
-| C | 15 | Misma consulta y planes en ambos motores · hoja de resultados |
-| D | 10 | `ATTACH` a PostGIS y cruce con `divpol` · GeoParquet enriquecido |
-| E | 5 | Consolidar y limpiar · tabla del grupo |
-
-Plan B sin red: `datos_taller/edificios_zona_plan_b.parquet`.
-
-::: notes
-Tiempo: 1 minuto. Indicar que la guía completa está en 01_taller_duckdb_geoparquet.qmd y que cada momento termina en una verificación.
+* PostGIS solo se publica para amd64: corrió emulado en un equipo ARM (igual para ambos motores).
+* Caché caliente: no se midió el arranque en frío.
+* Memoria y E/S medidas con mecanismos distintos en cada motor.
+* Un solo conjunto de datos de polígonos sencillos.
 :::
 
-# Debate {background-color="#f2f6fb"}
+::: {.column width="50%"}
+**Trabajo futuro**
 
-## Preguntas para el debate
-
-1. Si el pushdown depende del orden, ¿quién es responsable de ordenar: quien publica o quien consulta?
-2. ¿En qué casos de su trabajo un archivo GeoParquet reemplazaría a una tabla PostGIS, y en cuáles no?
-3. Con 128 MB DuckDB falló: ¿qué estrategias permiten procesar volúmenes mayores que la memoria?
-4. ¿Qué cambiaría en estos resultados con datos en S3 en lugar de disco local?
-
-::: notes
-Tiempo: 15 minutos (bloque de debate). Moderar con las preguntas P1 y P2 de la guía.
+* Hardware amd64 nativo y caché vaciada.
+* Geometrías complejas y cruces de dos tablas grandes.
+* Lectura remota desde S3 con red aislada.
+* PostGIS con `CLUSTER` o tablas particionadas.
+:::
 :::
 
-## Referencias {.smaller .scrollable}
+* No se evaluaron escritura concurrente, integridad ni permisos: el terreno del sistema de registro.
+:::
 
+::: {.notes}
+- La emulación afecta los tiempos absolutos, no la comparación relativa.
+:::
+
+## Calidad de datos: la altura de los edificios
+
+![](resultados/figuras_taller/t4_calidad_atributos.png){fig-align="center" width="82%" .lightbox}
+
+::: {style="font-size: 0.68em; line-height: 1.2;"}
+
+* En la zona del taller solo **0,3 %** de los edificios trae `height` y 1,8 % número de pisos: DuckDB **lee** la altura, no la calcula.
+* La «altura media por clase» de E2 es válida como prueba de rendimiento, **no** como dato de la ciudad.
+:::
+
+::: {.notes}
+- Para un análisis de altura habría que cruzar con la capa de pisos del Catastro de Bogotá: es otro cruce espacial como el de E3 y queda como trabajo futuro.
+:::
+
+# Lo que vimos en clase
+
+## De la clase a la medición
+
+::: {style="font-size: 0.64em; line-height: 1.18;"}
+
+| Semana | Contenido del curso | Dónde aparece en el proyecto |
+| :-: | :-- | :--- |
+| 1–2 | Docker Compose, volúmenes, `psql` | Ambos motores en el mismo contenedor, con 4 CPU y 6 GB |
+| 3 | Cliente-servidor, ACID, OGC *Simple Features*, WKB, `spatial_ref_sys`, EPSG:9377 | E0 mide el socket; la carga a PostGIS usa WKB; EPSG:9377 registrado con `ON CONFLICT` |
+| 6 | DDL físico, TOAST, caja envolvente, `COPY` frente a `INSERT` | 2 279 533 edificios en 11,8 s con `COPY`; tamaño del *heap* frente al GeoParquet |
+| 7 | Spatial SQL y DE-9IM | `ST_Intersects` con la geometría exacta en ambos motores; `bbox` solo prefiltra [@egenhofer1991point] |
+| 6–8 | GiST (árbol R), filtrado en dos etapas (`&&`), `EXPLAIN (ANALYZE, BUFFERS)` | 4,7 MB de páginas en PostGIS frente a 6 de 45 grupos en DuckDB [@guttman1984rtree] |
+| CRS | MAGNA-SIRGAS Origen Nacional (EPSG:9377) | Grilla de 500 m y área construida del taller (1331,3 ha) |
+
+: {tbl-colwidths="[8,40,52]"}
+:::
+
+::: {.notes}
+- Fuente de los contenidos: libro y repositorio de la asignatura [@rodriguez2026bde].
+:::
+
+# Taller en vivo
+
+## La zona del taller: Teusaquillo y Chapinero
+
+::: {.columns}
+::: {.column width="42%"}
+![](resultados/figuras_taller/t1_mapa_zona.png){fig-align="center" .lightbox}
+:::
+
+::: {.column width="58%"}
+::: {style="font-size: 0.72em; line-height: 1.24;"}
+
+* **117 895 edificios** de Overture 2026-11-18.0, descargados de S3 con filtro `bbox`.
+* **1331,3 ha** construidas, medidas en EPSG:9377.
+* Ventana del Momento C (Ciudad Universitaria): **7033 edificios** en ambos motores.
+* **Plan B sin red**: `datos_taller/edificios_zona_plan_b.parquet`, los mismos 117 895 edificios ya ordenados.
+:::
+:::
+:::
+
+::: {.notes}
+- Figuras del taller generadas por `scripts/05_figuras_taller.py`; cada participante puede reconstruirlas con su propio archivo.
+:::
+
+## Agenda del taller (60 minutos)
+
+::: {style="font-size: 0.70em; line-height: 1.22;"}
+
+| Momento | Min | Actividad | Verificación |
+| :-: | :-: | :--- | :-- |
+| **0** | 0–5 | Entorno y extensiones de DuckDB | `docker compose ps`; versión de DuckDB |
+| **A** | 5–20 | GeoParquet en la nube, área en EPSG:9377 y escritura ordenada por Hilbert | 117 895 edificios · 1331,3 ha · clave `geo` |
+| **B** | 20–32 | Ingesta en PostGIS con `COPY` e índice GiST | Mismo conteo en PostGIS |
+| **C** | 32–47 | Mismo SQL en dos motores y lectura de planes | 7033 edificios en la ventana |
+| **D** | 47–55 | `ATTACH` de PostGIS a DuckDB y exportación a GeoParquet | Un municipio en el cruce |
+| **E** | 55–60 | Hoja de resultados y figuras propias | `python scripts/05_figuras_taller.py` |
+
+: {tbl-colwidths="[10,10,50,30]"}
+:::
+
+::: {.notes}
+- Regla de oro: si la red falla en el minuto 5 de la descarga, pasar de inmediato al Plan B.
+:::
+
+# Debate
+
+## Preguntas para pensar juntos
+
+::: {style="font-size: 0.74em; line-height: 1.26;"}
+
+1. ¿La ganancia viene del formato o de eliminar el socket?
+2. ¿Es justa la comparación con caché caliente?
+3. ¿Qué pasa si los datos se editan todos los días?
+4. ¿Cómo encaja GeoParquet en una geodatabase corporativa?
+5. ¿Valdría lo mismo con geometrías complejas (límites, hidrografía)?
+6. ¿Cómo sabemos que ambos motores responden lo mismo?
+:::
+
+::: {.notes}
+- Escuchar a la cohorte antes de mostrar la siguiente diapositiva con las respuestas orientadoras.
+:::
+
+## Respuestas orientadoras
+
+::: {style="font-size: 0.64em; line-height: 1.18;"}
+
+| Pregunta | Respuesta |
+| :- | :--- |
+| 1. ¿Formato o socket? | De lo que se lee y cómo se procesa: el socket costó menos de 1 ms (E0). Se separa comparando el tiempo de servidor de `EXPLAIN ANALYZE` con la latencia en el cliente |
+| 2. ¿Caché caliente? | Es justa solo si se declara: medimos en caliente; `shared hit` frente a `read` muestra el estado. Falta el arranque en frío |
+| 3. ¿Edición diaria? | Parquet no se modifica en sitio: se reescribe. Se edita en PostGIS y se exportan instantáneas por lotes, particionadas por fecha o zona |
+| 4. ¿Geodatabase corporativa? | Como capa analítica y de datos abiertos; dominios, reglas, topología y versionamiento siguen en la geodatabase |
+| 5. ¿Geometrías complejas? | Cambia el balance E/S–CPU: más vértices, más WKB que decodificar y más memoria al materializar (E4). Es trabajo futuro |
+| 6. ¿Misma respuesta? | Huella MD5 del resultado normalizado: solo se comparan tiempos con huellas idénticas, y todas coincidieron |
+
+: {tbl-colwidths="[24,76]"}
+:::
+
+::: {.notes}
+- Para versionar lagos de datos existen formatos de tabla como Apache Iceberg [@armbrust2021lakehouse].
+:::
+
+# Resumen y comandos clave
+
+## Síntesis rápida del tema
+
+::: {style="font-size: 0.6em; line-height: 1.12;"}
+
+| Patrón / componente | Función o comando clave | Propósito |
+| :- | :--- | :--- |
+| Lectura en la nube | `read_parquet('s3://…', hive_partitioning = 1)` | Consultar GeoParquet sin ingesta previa |
+| Empuje de predicados | `WHERE bbox.xmin <= ? AND bbox.xmax >= ? …` | Descartar grupos de filas con las estadísticas del pie |
+| Orden espacial | `ORDER BY ST_Hilbert(geometry, ST_Extent(…))` | Grupos compactos y mejor compresión |
+| Escritura | `COPY … TO '…parquet' (FORMAT parquet, ROW_GROUP_SIZE …)` | GeoParquet con metadatos `geo` |
+| Área métrica | `ST_Transform(geometry, 'EPSG:4326', 'EPSG:9377', always_xy := true)` | Medir en MAGNA-SIRGAS Origen Nacional |
+| Integración | `ATTACH '…' AS pg (TYPE postgres, READ_ONLY)` | Analizar desde DuckDB lo que registra PostGIS |
+| Auditoría | `EXPLAIN ANALYZE` · `parquet_metadata` · `parquet_kv_metadata` | Grupos leídos, estadísticas y clave `geo` |
+
+: {tbl-colwidths="[20,48,32]"}
+
+**PostGIS registra, DuckDB analiza, GeoParquet distribuye.**
+:::
+
+::: {.notes}
+- Conclusiones medidas: entre 1,6 y 7,8 veces más rápido sin ingesta y con la cuarta parte del disco; el orden espacial es parte del diseño; PostGIS sigue siendo competitivo en ventanas pequeñas y con edición concurrente; la memoria se dimensiona.
+- «PostGIS registra» no se midió: se apoya en el diseño transaccional del motor.
+:::
+
+## Referencias {.scrollable}
+
+::: {style="font-size: 0.55em;"}
 ::: {#refs}
+:::
 :::

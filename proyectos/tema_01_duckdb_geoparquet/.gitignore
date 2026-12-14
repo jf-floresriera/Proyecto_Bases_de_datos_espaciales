@@ -9,6 +9,8 @@ datos_taller/*
 *.html
 *_files/
 !presentacion/index.html
+!01_slides_duckdb_geoparquet.html
+!01_slides_duckdb_geoparquet_files/
 !taller_en_clase.html
 !taller_estudiantes.html
 !01_informe_duckdb_geoparquet.html
