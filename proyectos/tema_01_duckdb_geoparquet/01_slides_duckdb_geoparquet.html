@@ -6,18 +6,18 @@
 <script src="01_slides_duckdb_geoparquet_files/libs/quarto-html/tippy.umd.min.js"></script>
 <link href="01_slides_duckdb_geoparquet_files/libs/quarto-html/tippy.css" rel="stylesheet">
 <link href="01_slides_duckdb_geoparquet_files/libs/quarto-html/light-border.css" rel="stylesheet">
-<link href="01_slides_duckdb_geoparquet_files/libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<link href="01_slides_duckdb_geoparquet_files/libs/quarto-html/quarto-syntax-highlighting-bf27225e3a48a9273f3daa8f8e829971.css" rel="stylesheet" id="quarto-text-highlighting-styles">
 <script src="01_slides_duckdb_geoparquet_files/libs/quarto-contrib/glightbox/glightbox.min.js"></script>
 <link href="01_slides_duckdb_geoparquet_files/libs/quarto-contrib/glightbox/glightbox.min.css" rel="stylesheet">
 <link href="01_slides_duckdb_geoparquet_files/libs/quarto-contrib/glightbox/lightbox.css" rel="stylesheet"><meta charset="utf-8">
-  <meta name="generator" content="quarto-1.11.9">
+  <meta name="generator" content="quarto-1.10.19">
 
   <meta name="author" content="Jesús Enrique Flores Riera y Raúl Andrés Posada Maldonado">
   <meta name="dcterms.date" content="2026-12-14">
   <title>DuckDB espacial y GeoParquet</title>
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, minimal-ui">
   <link rel="stylesheet" href="01_slides_duckdb_geoparquet_files/libs/revealjs/dist/reset.css">
   <link rel="stylesheet" href="01_slides_duckdb_geoparquet_files/libs/revealjs/dist/reveal.css">
   <style>
@@ -125,7 +125,7 @@
     div.csl-indent {
       margin-left: 2em;
     }  </style>
-  <link rel="stylesheet" href="01_slides_duckdb_geoparquet_files/libs/revealjs/dist/theme/quarto-00ad5a49dff614330cd349bcec985ec3.css">
+  <link rel="stylesheet" href="01_slides_duckdb_geoparquet_files/libs/revealjs/dist/theme/quarto-2740581606dc327e82f18f789b69d8a0.css">
   <link href="01_slides_duckdb_geoparquet_files/libs/revealjs/plugin/quarto-line-highlight/line-highlight.css" rel="stylesheet">
   <link href="01_slides_duckdb_geoparquet_files/libs/revealjs/plugin/reveal-menu/menu.css" rel="stylesheet">
   <link href="01_slides_duckdb_geoparquet_files/libs/revealjs/plugin/reveal-menu/quarto-menu.css" rel="stylesheet">
@@ -255,6 +255,9 @@
     max-height: 470px;
     object-fit: contain;
   }
+  .diagrama-compacta svg {
+    max-height: 215px !important;
+  }
   </style>
 </head>
 <body class="quarto-light">
@@ -275,32 +278,27 @@ Jesús Enrique Flores Riera y Raúl Andrés Posada Maldonado
 
   <p class="date">2026-12-14</p>
 </section><section id="TOC">
-<nav role="doc-toc" aria-labelledby="toc-title">
+<nav role="doc-toc"> 
 <h2 id="toc-title">Tabla de contenidos</h2>
 <ul>
-<li>Introducción y objetivos</li>
-<li>El problema: cargas analíticas en un SGBD orientado a filas</li>
-<li>Historia y adopción</li>
-<li>Arquitectura: DuckDB espacial y GeoParquet</li>
+<li>Introducción y planteamiento del problema</li>
+<li>Historia y arquitectura: DuckDB espacial y GeoParquet</li>
 <li>Aplicaciones en la industria y caso propio</li>
-<li>Diseño experimental</li>
-<li>Resultados</li>
-<li>Discusión</li>
-<li>Lo que vimos en clase</li>
-<li>Taller en vivo</li>
-<li>Debate</li>
+<li>Diseño experimental y resultados</li>
+<li>Discusión y relación con el curso</li>
+<li>Taller en vivo y debate</li>
 <li>Resumen y comandos clave</li>
 </ul>
 </nav>
 </section>
 <section>
 <section class="title-slide slide level1 center">
-<h1>Introducción y objetivos</h1>
+<h1>Introducción y planteamiento del problema</h1>
 
 </section>
 <section class="slide level2">
-<h2>Pregunta de investigación y objetivos</h2>
-<div style="font-size: 0.74em; line-height: 1.26;">
+<h2>Pregunta, objetivos y agenda</h2>
+<div style="font-size: 0.56em; line-height: 1.12;">
 <div class="columns">
 <div class="column" style="width:48%;">
 <p><strong>Pregunta</strong></p>
@@ -321,27 +319,7 @@ Jesús Enrique Flores Riera y Raúl Andrés Posada Maldonado
 <li>Decidir qué carga va a cada motor: PostGIS <strong>registra</strong>, DuckDB <strong>analiza</strong>, GeoParquet <strong>distribuye</strong>.</li>
 </ol>
 </div></div>
-</div>
-<aside class="notes">
-<ul>
-<li>Presentar al equipo 01 (Jesús Flores y Raúl Posada) y la pregunta que guía la sesión.</li>
-<li>Anunciar que todo lo que se muestra se reproduce con el contenedor y los scripts del repositorio.</li>
-</ul>
-<style type="text/css">
-        span.MJX_Assistive_MathML {
-          position:absolute!important;
-          clip: rect(1px, 1px, 1px, 1px);
-          padding: 1px 0 0 0!important;
-          border: 0!important;
-          height: 1px!important;
-          width: 1px!important;
-          overflow: hidden!important;
-          display:block!important;
-      }</style></aside>
-</section>
-<section class="slide level2">
-<h2>Agenda de la sesión (105 minutos)</h2>
-<div style="font-size: 0.72em; line-height: 1.24;">
+<p><strong>Agenda de la sesión (105 minutos)</strong></p>
 <table class="caption-top">
 <colgroup>
 <col style="width: 20%">
@@ -384,6 +362,8 @@ Jesús Enrique Flores Riera y Raúl Andrés Posada Maldonado
 </div>
 <aside class="notes">
 <ul>
+<li>Presentar al equipo 01 (Jesús Flores y Raúl Posada) y la pregunta que guía la sesión.</li>
+<li>Anunciar que todo lo que se muestra se reproduce con el contenedor y los scripts del repositorio.</li>
 <li>Recordar la regla de tiempo: quien no habla lleva el reloj.</li>
 </ul>
 <style type="text/css">
@@ -397,11 +377,6 @@ Jesús Enrique Flores Riera y Raúl Andrés Posada Maldonado
           overflow: hidden!important;
           display:block!important;
       }</style></aside>
-</section></section>
-<section>
-<section class="title-slide slide level1 center">
-<h1>El problema: cargas analíticas en un SGBD orientado a filas</h1>
-
 </section>
 <section class="slide level2">
 <h2>Filas frente a columnas</h2>
@@ -559,13 +534,13 @@ Jesús Enrique Flores Riera y Raúl Andrés Posada Maldonado
       }</style></aside>
 </section>
 <section class="slide level2">
-<h2>Cliente-servidor frente a <em>in-process</em></h2>
-<div class="diagrama-slide">
-<div class="cell" data-fig-width="10.5" data-fig-height="3.6" data-layout-align="center">
+<h2>Cliente-servidor frente a <em>in-process</em> y volumen leído</h2>
+<div class="diagrama-slide diagrama-compacta">
+<div class="cell" data-fig-width="10.5" data-fig-height="2.6" data-layout-align="center">
 <div class="cell-output-display">
 <div id="dot-s01-arquitecturas">
 <div>
-<svg width="1008" height="346" viewbox="0.00 0.00 487.68 235.00" xmlns="http://www.w3.org/2000/svg" xlink="http://www.w3.org/1999/xlink" style="; max-width: none; max-height: none; display: block; margin: auto auto auto auto">
+<svg width="1008" height="250" viewbox="0.00 0.00 487.68 235.00" xmlns="http://www.w3.org/2000/svg" xlink="http://www.w3.org/1999/xlink" style="; max-width: none; max-height: none; display: block; margin: auto auto auto auto">
 <g id="graph0" class="graph" transform="scale(1 1) rotate(0) translate(4 231)">
 <title>Arquitecturas</title>
 <g id="clust1" class="cluster">
@@ -649,45 +624,25 @@ Jesús Enrique Flores Riera y Raúl Andrés Posada Maldonado
 </div>
 </div>
 </div>
-<div style="font-size: 0.70em; line-height: 1.22;">
+<div style="font-size: 0.6em; line-height: 1.12;">
 <ul>
 <li>DuckDB se enlaza dentro de Python, R, Julia o el navegador (WASM) y entrega resultados en memoria (Arrow, pandas) <span class="citation" data-cites="raasveldt2019duckdb">(<a href="#/references" role="doc-biblioref" onclick="">Raasveldt &amp; Mühleisen, 2019</a>)</span>.</li>
+<li><strong>Volumen leído</strong>: para una consulta que usa <span class="math inline">\(k\)</span> de <span class="math inline">\(m\)</span> columnas y una fracción <span class="math inline">\(s\)</span> de los grupos de filas:</li>
 </ul>
-</div>
-<aside class="notes">
-<ul>
-<li>Conecta con la semana 3: arquitectura cliente-servidor frente a embebida.</li>
-<li>En nuestro equipo el viaje por el socket costó 0,36 ms frente a 0,17 ms en proceso (E0): lo retomamos en la discusión.</li>
-</ul>
-<style type="text/css">
-        span.MJX_Assistive_MathML {
-          position:absolute!important;
-          clip: rect(1px, 1px, 1px, 1px);
-          padding: 1px 0 0 0!important;
-          border: 0!important;
-          height: 1px!important;
-          width: 1px!important;
-          overflow: hidden!important;
-          display:block!important;
-      }</style></aside>
-</section>
-<section class="slide level2">
-<h2>Volumen leído: la ecuación del ahorro</h2>
-<div style="font-size: 0.74em; line-height: 1.26;">
-<p>Para una consulta que usa <span class="math inline">\(k\)</span> de <span class="math inline">\(m\)</span> columnas y una fracción <span class="math inline">\(s\)</span> de los grupos de filas:</p>
 <p><span class="math display">\[
 V_{\text{columnar}} \approx s \cdot \sum_{j=1}^{k} \frac{b_j}{c_j}
 \qquad\text{frente a}\qquad
 V_{\text{filas}} \approx \sum_{j=1}^{m} b_j
 \]</span></p>
 <ul>
-<li><span class="math inline">\(b_j\)</span>: bytes de la columna <span class="math inline">\(j\)</span>; <span class="math inline">\(c_j\)</span>: razón de compresión.</li>
-<li><strong>Proyección</strong> reduce <span class="math inline">\(k\)</span> (E2); <strong>empuje de predicados</strong> reduce <span class="math inline">\(s\)</span> (E1); el <strong>orden de Hilbert</strong> mejora <span class="math inline">\(c_j\)</span> y <span class="math inline">\(s\)</span> a la vez.</li>
+<li><span class="math inline">\(b_j\)</span>: bytes de la columna <span class="math inline">\(j\)</span>; <span class="math inline">\(c_j\)</span>: razón de compresión. <strong>Proyección</strong> reduce <span class="math inline">\(k\)</span> (E2); <strong>empuje de predicados</strong> reduce <span class="math inline">\(s\)</span> (E1); el <strong>orden de Hilbert</strong> mejora <span class="math inline">\(c_j\)</span> y <span class="math inline">\(s\)</span> a la vez.</li>
 </ul>
 </div>
 <aside class="notes">
 <ul>
-<li>Esta ecuación organiza todos los experimentos del estudio.</li>
+<li>Conecta con la semana 3: arquitectura cliente-servidor frente a embebida.</li>
+<li>En nuestro equipo el viaje por el socket costó 0,36 ms frente a 0,17 ms en proceso (E0): lo retomamos en la discusión.</li>
+<li>La ecuación del ahorro organiza todos los experimentos del estudio.</li>
 </ul>
 <style type="text/css">
         span.MJX_Assistive_MathML {
@@ -703,12 +658,12 @@ V_{\text{filas}} \approx \sum_{j=1}^{m} b_j
 </section></section>
 <section>
 <section class="title-slide slide level1 center">
-<h1>Historia y adopción</h1>
+<h1>Historia y arquitectura: DuckDB espacial y GeoParquet</h1>
 
 </section>
 <section class="slide level2">
-<h2>Dos décadas de investigación antes de DuckDB</h2>
-<div style="font-size: 0.72em; line-height: 1.24;">
+<h2>De la investigación a estándar de la industria</h2>
+<div style="font-size: 0.56em; line-height: 1.1;">
 <table class="caption-top">
 <colgroup>
 <col style="width: 10%">
@@ -750,26 +705,6 @@ V_{\text{filas}} \approx \sum_{j=1}^{m} b_j
 </tr>
 </tbody>
 </table>
-</div>
-<aside class="notes">
-<ul>
-<li>Hilo conductor: el grupo Database Architectures del CWI, que creó MonetDB y X100, es el mismo donde nace DuckDB.</li>
-</ul>
-<style type="text/css">
-        span.MJX_Assistive_MathML {
-          position:absolute!important;
-          clip: rect(1px, 1px, 1px, 1px);
-          padding: 1px 0 0 0!important;
-          border: 0!important;
-          height: 1px!important;
-          width: 1px!important;
-          overflow: hidden!important;
-          display:block!important;
-      }</style></aside>
-</section>
-<section class="slide level2">
-<h2>De experimento académico a estándar de la industria</h2>
-<div style="font-size: 0.64em; line-height: 1.16;">
 <table class="caption-top">
 <colgroup>
 <col style="width: 12%">
@@ -817,6 +752,7 @@ V_{\text{filas}} \approx \sum_{j=1}^{m} b_j
 </div>
 <aside class="notes">
 <ul>
+<li>Hilo conductor: el grupo Database Architectures del CWI, que creó MonetDB y X100, es el mismo donde nace DuckDB.</li>
 <li>Los paquetes de Python de DuckDB superan 625 millones de descargas, con unos 40 millones al mes en 2026: no es un experimento de laboratorio.</li>
 </ul>
 <style type="text/css">
@@ -830,11 +766,6 @@ V_{\text{filas}} \approx \sum_{j=1}^{m} b_j
           overflow: hidden!important;
           display:block!important;
       }</style></aside>
-</section></section>
-<section>
-<section class="title-slide slide level1 center">
-<h1>Arquitectura: DuckDB espacial y GeoParquet</h1>
-
 </section>
 <section class="slide level2">
 <h2>DuckDB: una base analítica embebida</h2>
@@ -1063,20 +994,24 @@ V_{\text{filas}} \approx \sum_{j=1}^{m} b_j
       }</style></aside>
 </section>
 <section class="slide level2">
-<h2>El orden importa: curva de Hilbert</h2>
+<h2>El orden importa: curva de Hilbert y evidencia del taller</h2>
 <div class="columns">
-<div class="column" style="width:45%;">
+<div class="column" style="width:40%;">
 <div class="quarto-figure quarto-figure-center">
 <figure>
-<p><a href="resultados/figuras/p1_curva_hilbert.png" class="lightbox" data-gallery="quarto-lightbox-gallery-1"><img data-src="resultados/figuras/p1_curva_hilbert.png" class="quarto-figure quarto-figure-center"></a></p>
+<p><a href="resultados/figuras/p1_curva_hilbert.png" class="lightbox" data-gallery="quarto-lightbox-gallery-1"><img data-src="resultados/figuras/p1_curva_hilbert.png" class="quarto-figure quarto-figure-center" height="235"></a></p>
 </figure>
 </div>
-</div><div class="column" style="width:55%;">
-<div style="font-size: 0.72em; line-height: 1.24;">
-<ul>
-<li>El empuje solo funciona si cada grupo de filas es <strong>espacialmente compacto</strong> <span class="citation" data-cites="hilbert1891 kamel1994hilbert">(<a href="#/references" role="doc-biblioref" onclick="">Hilbert, 1891</a>; <a href="#/references" role="doc-biblioref" onclick="">Kamel &amp; Faloutsos, 1994</a>)</span>.</li>
-</ul>
+</div><div class="column" style="width:60%;">
+<div class="quarto-figure quarto-figure-center">
+<figure>
+<p><a href="resultados/figuras_taller/t3_grupos_de_filas.png" class="lightbox" data-gallery="quarto-lightbox-gallery-2"><img data-src="resultados/figuras_taller/t3_grupos_de_filas.png" class="quarto-figure quarto-figure-center" height="235"></a></p>
+</figure>
 </div>
+</div></div>
+<div class="columns">
+<div class="column" style="width:40%;">
+<div style="font-size: 0.72em;">
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3"><pre class="sourceCode numberSource sql number-lines code-with-copy"><code class="sourceCode sql"><span id="cb3-1"><a href="" aria-label="1"></a><span class="kw">COPY</span> (<span class="kw">SELECT</span> <span class="op">*</span> <span class="kw">FROM</span> edificios</span>
 <span id="cb3-2"><a href="" aria-label="2"></a>      <span class="kw">ORDER</span> <span class="kw">BY</span> ST_Hilbert(geometry,</span>
 <span id="cb3-3"><a href="" aria-label="3"></a>        ST_Extent(ST_MakeEnvelope(</span>
@@ -1084,45 +1019,20 @@ V_{\text{filas}} \approx \sum_{j=1}^{m} b_j
 <span id="cb3-5"><a href="" aria-label="5"></a><span class="kw">TO</span> <span class="st">'edificios_hilbert.parquet'</span></span>
 <span id="cb3-6"><a href="" aria-label="6"></a>  (FORMAT parquet,</span>
 <span id="cb3-7"><a href="" aria-label="7"></a>   ROW_GROUP_SIZE <span class="dv">50000</span>);</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
-<div style="font-size: 0.72em; line-height: 1.24;">
+</div>
+</div><div class="column" style="width:60%;">
+<div style="font-size: 0.6em; line-height: 1.16;">
 <ul>
-<li>Sin orden, cada grupo cubre toda la ciudad y sus estadísticas no descartan nada.</li>
+<li>El empuje solo funciona si cada grupo de filas es <strong>espacialmente compacto</strong> <span class="citation" data-cites="hilbert1891 kamel1994hilbert">(<a href="#/references" role="doc-biblioref" onclick="">Hilbert, 1891</a>; <a href="#/references" role="doc-biblioref" onclick="">Kamel &amp; Faloutsos, 1994</a>)</span>. Sin orden, cada grupo cubre toda la ciudad y sus estadísticas no descartan nada.</li>
+<li>Mismos 117 895 edificios del taller: con orden de Hilbert, <strong>4 de 12 grupos</strong> tocan la ventana de la Ciudad Universitaria; en orden pseudoaleatorio, <strong>12 de 12</strong>.</li>
 </ul>
 </div>
 </div></div>
 <aside class="notes">
 <ul>
-<li>Figura generada por <code>scripts/06_figuras_presentacion.py</code>.</li>
+<li>Figuras generadas por <code>scripts/06_figuras_presentacion.py</code> (curva de Hilbert) y <code>scripts/05_figuras_taller.py</code> (grupos de filas, a partir de las estadísticas del pie de los dos archivos).</li>
 <li>Ordenar también mejora la compresión: el GeoParquet del estudio pasó de 293 a 189 MB.</li>
-</ul>
-<style type="text/css">
-        span.MJX_Assistive_MathML {
-          position:absolute!important;
-          clip: rect(1px, 1px, 1px, 1px);
-          padding: 1px 0 0 0!important;
-          border: 0!important;
-          height: 1px!important;
-          width: 1px!important;
-          overflow: hidden!important;
-          display:block!important;
-      }</style></aside>
-</section>
-<section class="slide level2">
-<h2>Evidencia con los datos del taller</h2>
-<div class="quarto-figure quarto-figure-center">
-<figure>
-<p><a href="resultados/figuras_taller/t3_grupos_de_filas.png" class="lightbox" data-gallery="quarto-lightbox-gallery-2"><img data-src="resultados/figuras_taller/t3_grupos_de_filas.png" class="quarto-figure quarto-figure-center" style="width:92.0%"></a></p>
-</figure>
-</div>
-<div style="font-size: 0.68em; line-height: 1.2;">
-<ul>
-<li>Mismos 117 895 edificios: con orden de Hilbert, <strong>4 de 12 grupos</strong> tocan la ventana de la Ciudad Universitaria; en orden pseudoaleatorio, <strong>12 de 12</strong>.</li>
-</ul>
-</div>
-<aside class="notes">
-<ul>
-<li>Figura generada por <code>scripts/05_figuras_taller.py</code> a partir de las estadísticas del pie de los dos archivos.</li>
-<li>Los tamaños (11,8 MB frente a 16,6 MB) dependen de la versión de DuckDB que escribe el archivo.</li>
+<li>Los tamaños del taller (11,8 MB frente a 16,6 MB) dependen de la versión de DuckDB que escribe el archivo.</li>
 </ul>
 <style type="text/css">
         span.MJX_Assistive_MathML {
@@ -1343,12 +1253,14 @@ V_{\text{filas}} \approx \sum_{j=1}^{m} b_j
       }</style></aside>
 </section>
 <section class="slide level2">
-<h2>¿Cuándo usar cada uno?</h2>
-<div style="font-size: 0.72em; line-height: 1.24;">
+<h2>¿Cuándo usar cada uno? Limitaciones</h2>
+<div style="font-size: 0.56em; line-height: 1.14;">
+<div class="columns">
+<div class="column" style="width:47%;">
 <table class="caption-top">
 <colgroup>
-<col style="width: 62%">
-<col style="width: 38%">
+<col style="width: 57%">
+<col style="width: 42%">
 </colgroup>
 <thead>
 <tr class="header">
@@ -1382,30 +1294,11 @@ V_{\text{filas}} \approx \sum_{j=1}^{m} b_j
 <ul>
 <li>No es un reemplazo: son <strong>complementarios</strong>.</li>
 </ul>
-</div>
-<aside class="notes">
-<ul>
-<li>La recomendación de PostGIS como sistema de registro se apoya en su diseño transaccional, no en una medición propia.</li>
-</ul>
-<style type="text/css">
-        span.MJX_Assistive_MathML {
-          position:absolute!important;
-          clip: rect(1px, 1px, 1px, 1px);
-          padding: 1px 0 0 0!important;
-          border: 0!important;
-          height: 1px!important;
-          width: 1px!important;
-          overflow: hidden!important;
-          display:block!important;
-      }</style></aside>
-</section>
-<section class="slide level2">
-<h2>Limitaciones de DuckDB y GeoParquet</h2>
-<div style="font-size: 0.72em; line-height: 1.24;">
+</div><div class="column" style="width:53%;">
 <table class="caption-top">
 <colgroup>
-<col style="width: 30%">
-<col style="width: 70%">
+<col style="width: 32%">
+<col style="width: 68%">
 </colgroup>
 <thead>
 <tr class="header">
@@ -1440,10 +1333,12 @@ V_{\text{filas}} \approx \sum_{j=1}^{m} b_j
 </tr>
 </tbody>
 </table>
+</div></div>
 </div>
 <aside class="notes">
 <ul>
-<li>Estas limitaciones son las razones por las que PostGIS sigue siendo el sistema de registro.</li>
+<li>La recomendación de PostGIS como sistema de registro se apoya en su diseño transaccional, no en una medición propia.</li>
+<li>Las limitaciones son las razones por las que PostGIS sigue siendo el sistema de registro.</li>
 </ul>
 <style type="text/css">
         span.MJX_Assistive_MathML {
@@ -1459,7 +1354,7 @@ V_{\text{filas}} \approx \sum_{j=1}^{m} b_j
 </section></section>
 <section>
 <section class="title-slide slide level1 center">
-<h1>Diseño experimental</h1>
+<h1>Diseño experimental y resultados</h1>
 
 </section>
 <section class="slide level2">
@@ -1675,11 +1570,6 @@ V_{\text{filas}} \approx \sum_{j=1}^{m} b_j
           overflow: hidden!important;
           display:block!important;
       }</style></aside>
-</section></section>
-<section>
-<section class="title-slide slide level1 center">
-<h1>Resultados</h1>
-
 </section>
 <section class="slide level2">
 <h2>Ingesta y almacenamiento</h2>
@@ -1711,50 +1601,37 @@ V_{\text{filas}} \approx \sum_{j=1}^{m} b_j
       }</style></aside>
 </section>
 <section class="slide level2">
-<h2>E1: filtro espacial por ventana</h2>
+<h2>E1: filtro espacial por ventana y empuje de predicados</h2>
+<div class="columns">
+<div class="column" style="width:52%;">
 <div class="quarto-figure quarto-figure-center">
 <figure>
 <p><a href="resultados/figuras/e1_ventanas.png" class="lightbox" data-gallery="quarto-lightbox-gallery-4"><img data-src="resultados/figuras/e1_ventanas.png" class="quarto-figure quarto-figure-center" style="width:100.0%"></a></p>
 </figure>
 </div>
-<div style="font-size: 0.68em; line-height: 1.2;">
+<div style="font-size: 0.62em; line-height: 1.18;">
 <ul>
 <li><strong>1 %</strong>: R-tree de DuckDB 11 ms, GeoParquet ordenado 24 ms, PostGIS con GiST 37 ms.</li>
 <li><strong>50 %</strong>: GeoParquet ordenado 298 ms frente a 478 ms de PostGIS: <strong>1,6 veces</strong> más rápido.</li>
 </ul>
 </div>
-<aside class="notes">
-<ul>
-<li>Al crecer la ventana, GiST devuelve más candidatos que se recuperan fila por fila del heap; DuckDB recorre columnas comprimidas con varios hilos.</li>
-</ul>
-<style type="text/css">
-        span.MJX_Assistive_MathML {
-          position:absolute!important;
-          clip: rect(1px, 1px, 1px, 1px);
-          padding: 1px 0 0 0!important;
-          border: 0!important;
-          height: 1px!important;
-          width: 1px!important;
-          overflow: hidden!important;
-          display:block!important;
-      }</style></aside>
-</section>
-<section class="slide level2">
-<h2>E1: evidencia del empuje de predicados</h2>
+</div><div class="column" style="width:48%;">
 <div class="quarto-figure quarto-figure-center">
 <figure>
-<p><a href="resultados/figuras/e1_pushdown.png" class="lightbox" data-gallery="quarto-lightbox-gallery-5"><img data-src="resultados/figuras/e1_pushdown.png" class="quarto-figure quarto-figure-center" style="width:82.0%"></a></p>
+<p><a href="resultados/figuras/e1_pushdown.png" class="lightbox" data-gallery="quarto-lightbox-gallery-5"><img data-src="resultados/figuras/e1_pushdown.png" class="quarto-figure quarto-figure-center" style="width:100.0%"></a></p>
 </figure>
 </div>
-<div style="font-size: 0.68em; line-height: 1.2;">
+<div style="font-size: 0.62em; line-height: 1.18;">
 <ul>
 <li>Ordenado + <code>bbox</code>: <strong>6 de 45 grupos</strong>, 19,9 MB leídos, 23,5 ms.</li>
 <li>Desordenado + <code>bbox</code>: 45 de 45 grupos, 304,5 MB, <strong>7,3 veces</strong> más lento; sin <code>bbox</code>: <strong>10,7 veces</strong> más lento.</li>
 </ul>
 </div>
+</div></div>
 <aside class="notes">
 <ul>
-<li>Fuente: resultados/planes/E1_duckdb_*_1pct.txt («Row Groups Scanned»). Confirma H2.</li>
+<li>Al crecer la ventana, GiST devuelve más candidatos que se recuperan fila por fila del heap; DuckDB recorre columnas comprimidas con varios hilos.</li>
+<li>Fuente del empuje: resultados/planes/E1_duckdb_*_1pct.txt («Row Groups Scanned»). Confirma H2.</li>
 </ul>
 <style type="text/css">
         span.MJX_Assistive_MathML {
@@ -1798,49 +1675,38 @@ V_{\text{filas}} \approx \sum_{j=1}^{m} b_j
       }</style></aside>
 </section>
 <section class="slide level2">
-<h2>E3: cruce espacial edificios × grilla</h2>
+<h2>E3 y E4: cruce espacial y límite de memoria</h2>
+<div class="columns">
+<div class="column" style="width:50%;">
 <div class="quarto-figure quarto-figure-center">
 <figure>
-<p><a href="resultados/figuras/e3_cruce.png" class="lightbox" data-gallery="quarto-lightbox-gallery-7"><img data-src="resultados/figuras/e3_cruce.png" class="quarto-figure quarto-figure-center" style="width:82.0%"></a></p>
+<p><a href="resultados/figuras/e3_cruce.png" class="lightbox" data-gallery="quarto-lightbox-gallery-7"><img data-src="resultados/figuras/e3_cruce.png" class="quarto-figure quarto-figure-center" style="width:100.0%"></a></p>
 </figure>
 </div>
-<div style="font-size: 0.68em; line-height: 1.2;">
+<div style="font-size: 0.62em; line-height: 1.18;">
+<p><strong>E3 · edificios × grilla</strong></p>
 <ul>
 <li>DuckDB: <strong>≈ 1,0 s</strong> con cualquier límite de 256 MB a 2 GB (3,7 s de CPU).</li>
 <li>PostGIS con GiST y 4 trabajadores: <strong>6,9 s</strong> (26,8 s de CPU).</li>
 </ul>
 </div>
-<aside class="notes">
-<ul>
-<li>DuckDB construye un R-tree temporal sobre el lado pequeño (4320 celdas) y recorre el archivo una vez: por eso el límite de memoria no lo afecta. Para presionar la memoria se diseñó E4.</li>
-</ul>
-<style type="text/css">
-        span.MJX_Assistive_MathML {
-          position:absolute!important;
-          clip: rect(1px, 1px, 1px, 1px);
-          padding: 1px 0 0 0!important;
-          border: 0!important;
-          height: 1px!important;
-          width: 1px!important;
-          overflow: hidden!important;
-          display:block!important;
-      }</style></aside>
-</section>
-<section class="slide level2">
-<h2>E4: el límite de memoria</h2>
+</div><div class="column" style="width:50%;">
 <div class="quarto-figure quarto-figure-center">
 <figure>
-<p><a href="resultados/figuras/e4_memoria.png" class="lightbox" data-gallery="quarto-lightbox-gallery-8"><img data-src="resultados/figuras/e4_memoria.png" class="quarto-figure quarto-figure-center" style="width:82.0%"></a></p>
+<p><a href="resultados/figuras/e4_memoria.png" class="lightbox" data-gallery="quarto-lightbox-gallery-8"><img data-src="resultados/figuras/e4_memoria.png" class="quarto-figure quarto-figure-center" style="width:100.0%"></a></p>
 </figure>
 </div>
-<div style="font-size: 0.68em; line-height: 1.2;">
+<div style="font-size: 0.62em; line-height: 1.18;">
+<p><strong>E4 · ordenar y escribir</strong></p>
 <ul>
 <li>2 GB: <strong>0,83 s</strong> sin desborde · 256 MB: <strong>3,59 s</strong> y 1,2 GB escritos a disco (4,3 veces más lento) · 128 MB: <strong>falla</strong> (<code>OutOfMemoryException</code>).</li>
 </ul>
 </div>
+</div></div>
 <aside class="notes">
 <ul>
-<li>Respuesta a P2: la degradación es gradual mientras exista temp_directory; el límite duro aparece cuando ni el desborde alcanza.</li>
+<li>E3: DuckDB construye un R-tree temporal sobre el lado pequeño (4320 celdas) y recorre el archivo una vez: por eso el límite de memoria no lo afecta. Para presionar la memoria se diseñó E4.</li>
+<li>E4, respuesta a P2: la degradación es gradual mientras exista temp_directory; el límite duro aparece cuando ni el desborde alcanza.</li>
 </ul>
 <style type="text/css">
         span.MJX_Assistive_MathML {
@@ -1856,12 +1722,12 @@ V_{\text{filas}} \approx \sum_{j=1}^{m} b_j
 </section></section>
 <section>
 <section class="title-slide slide level1 center">
-<h1>Discusión</h1>
+<h1>Discusión y relación con el curso</h1>
 
 </section>
 <section class="slide level2">
-<h2>Contraste de hipótesis</h2>
-<div style="font-size: 0.70em; line-height: 1.22;">
+<h2>Contraste de hipótesis: ¿formato o arquitectura?</h2>
+<div style="font-size: 0.6em; line-height: 1.16;">
 <table class="caption-top">
 <colgroup>
 <col style="width: 8%">
@@ -1893,26 +1759,6 @@ V_{\text{filas}} \approx \sum_{j=1}^{m} b_j
 </tr>
 </tbody>
 </table>
-</div>
-<aside class="notes">
-<ul>
-<li>H1 se confirma solo en parte: esperábamos que GiST pudiera ganar en la ventana pequeña y no ocurrió.</li>
-</ul>
-<style type="text/css">
-        span.MJX_Assistive_MathML {
-          position:absolute!important;
-          clip: rect(1px, 1px, 1px, 1px);
-          padding: 1px 0 0 0!important;
-          border: 0!important;
-          height: 1px!important;
-          width: 1px!important;
-          overflow: hidden!important;
-          display:block!important;
-      }</style></aside>
-</section>
-<section class="slide level2">
-<h2>¿Formato o arquitectura?</h2>
-<div style="font-size: 0.74em; line-height: 1.26;">
 <ul>
 <li><strong>E0</strong>: el viaje por el socket costó <strong>0,36 ms</strong> (PostGIS) frente a <strong>0,17 ms</strong> (DuckDB en proceso): menos de 1 ms.</li>
 <li>Nuestras consultas devuelven agregados pequeños, así que la ganancia viene de:
@@ -1926,6 +1772,7 @@ V_{\text{filas}} \approx \sum_{j=1}^{m} b_j
 </div>
 <aside class="notes">
 <ul>
+<li>H1 se confirma solo en parte: esperábamos que GiST pudiera ganar en la ventana pequeña y no ocurrió.</li>
 <li>El costo del socket crece cuando el resultado es grande y debe serializarse <span class="citation" data-cites="raasveldt2017hostage">(<a href="#/references" role="doc-biblioref" onclick="">Raasveldt &amp; Mühleisen, 2017</a>)</span>; aquí no ocurre.</li>
 </ul>
 <style type="text/css">
@@ -2009,14 +1856,9 @@ V_{\text{filas}} \approx \sum_{j=1}^{m} b_j
           overflow: hidden!important;
           display:block!important;
       }</style></aside>
-</section></section>
-<section>
-<section class="title-slide slide level1 center">
-<h1>Lo que vimos en clase</h1>
-
 </section>
 <section class="slide level2">
-<h2>De la clase a la medición</h2>
+<h2>Lo que vimos en clase: de la clase a la medición</h2>
 <div style="font-size: 0.64em; line-height: 1.18;">
 <table class="caption-top">
 <colgroup>
@@ -2083,53 +1925,34 @@ V_{\text{filas}} \approx \sum_{j=1}^{m} b_j
 </section></section>
 <section>
 <section class="title-slide slide level1 center">
-<h1>Taller en vivo</h1>
+<h1>Taller en vivo y debate</h1>
 
 </section>
 <section class="slide level2">
-<h2>La zona del taller: Teusaquillo y Chapinero</h2>
+<h2>Taller: zona de Teusaquillo y Chapinero y agenda (60 minutos)</h2>
 <div class="columns">
-<div class="column" style="width:42%;">
+<div class="column" style="width:30%;">
 <div class="quarto-figure quarto-figure-center">
 <figure>
-<p><a href="resultados/figuras_taller/t1_mapa_zona.png" class="lightbox" data-gallery="quarto-lightbox-gallery-10"><img data-src="resultados/figuras_taller/t1_mapa_zona.png" class="quarto-figure quarto-figure-center"></a></p>
+<p><a href="resultados/figuras_taller/t1_mapa_zona.png" class="lightbox" data-gallery="quarto-lightbox-gallery-10"><img data-src="resultados/figuras_taller/t1_mapa_zona.png" class="quarto-figure quarto-figure-center" height="235"></a></p>
 </figure>
 </div>
-</div><div class="column" style="width:58%;">
-<div style="font-size: 0.72em; line-height: 1.24;">
+</div><div class="column" style="width:70%;">
+<div style="font-size: 0.6em; line-height: 1.16;">
 <ul>
-<li><strong>117 895 edificios</strong> de Overture 2026-11-18.0, descargados de S3 con filtro <code>bbox</code>.</li>
-<li><strong>1331,3 ha</strong> construidas, medidas en EPSG:9377.</li>
+<li><strong>117 895 edificios</strong> de Overture 2026-11-18.0, descargados de S3 con filtro <code>bbox</code>; <strong>1331,3 ha</strong> construidas, medidas en EPSG:9377.</li>
 <li>Ventana del Momento C (Ciudad Universitaria): <strong>7033 edificios</strong> en ambos motores.</li>
 <li><strong>Plan B sin red</strong>: <code>datos_taller/edificios_zona_plan_b.parquet</code>, los mismos 117 895 edificios ya ordenados.</li>
 </ul>
 </div>
 </div></div>
-<aside class="notes">
-<ul>
-<li>Figuras del taller generadas por <code>scripts/05_figuras_taller.py</code>; cada participante puede reconstruirlas con su propio archivo.</li>
-</ul>
-<style type="text/css">
-        span.MJX_Assistive_MathML {
-          position:absolute!important;
-          clip: rect(1px, 1px, 1px, 1px);
-          padding: 1px 0 0 0!important;
-          border: 0!important;
-          height: 1px!important;
-          width: 1px!important;
-          overflow: hidden!important;
-          display:block!important;
-      }</style></aside>
-</section>
-<section class="slide level2">
-<h2>Agenda del taller (60 minutos)</h2>
-<div style="font-size: 0.70em; line-height: 1.22;">
+<div style="font-size: 0.52em; line-height: 1.08;">
 <table class="caption-top">
 <colgroup>
-<col style="width: 10%">
-<col style="width: 10%">
+<col style="width: 9%">
+<col style="width: 8%">
 <col style="width: 50%">
-<col style="width: 30%">
+<col style="width: 33%">
 </colgroup>
 <thead>
 <tr class="header">
@@ -2181,6 +2004,7 @@ V_{\text{filas}} \approx \sum_{j=1}^{m} b_j
 </div>
 <aside class="notes">
 <ul>
+<li>Figuras del taller generadas por <code>scripts/05_figuras_taller.py</code>; cada participante puede reconstruirlas con su propio archivo.</li>
 <li>Regla de oro: si la red falla en el minuto 5 de la descarga, pasar de inmediato al Plan B.</li>
 </ul>
 <style type="text/css">
@@ -2194,84 +2018,52 @@ V_{\text{filas}} \approx \sum_{j=1}^{m} b_j
           overflow: hidden!important;
           display:block!important;
       }</style></aside>
-</section></section>
-<section>
-<section class="title-slide slide level1 center">
-<h1>Debate</h1>
-
 </section>
 <section class="slide level2">
-<h2>Preguntas para pensar juntos</h2>
-<div style="font-size: 0.74em; line-height: 1.26;">
-<ol type="1">
-<li>¿La ganancia viene del formato o de eliminar el socket?</li>
-<li>¿Es justa la comparación con caché caliente?</li>
-<li>¿Qué pasa si los datos se editan todos los días?</li>
-<li>¿Cómo encaja GeoParquet en una geodatabase corporativa?</li>
-<li>¿Valdría lo mismo con geometrías complejas (límites, hidrografía)?</li>
-<li>¿Cómo sabemos que ambos motores responden lo mismo?</li>
-</ol>
-</div>
-<aside class="notes">
-<ul>
-<li>Escuchar a la cohorte antes de mostrar la siguiente diapositiva con las respuestas orientadoras.</li>
-</ul>
-<style type="text/css">
-        span.MJX_Assistive_MathML {
-          position:absolute!important;
-          clip: rect(1px, 1px, 1px, 1px);
-          padding: 1px 0 0 0!important;
-          border: 0!important;
-          height: 1px!important;
-          width: 1px!important;
-          overflow: hidden!important;
-          display:block!important;
-      }</style></aside>
-</section>
-<section class="slide level2">
-<h2>Respuestas orientadoras</h2>
-<div style="font-size: 0.64em; line-height: 1.18;">
+<h2>Debate: preguntas para pensar juntos</h2>
+<div style="font-size: 0.56em; line-height: 1.12;">
 <table class="caption-top">
 <colgroup>
-<col style="width: 24%">
-<col style="width: 76%">
+<col style="width: 34%">
+<col style="width: 66%">
 </colgroup>
 <thead>
 <tr class="header">
 <th style="text-align: left;">Pregunta</th>
-<th style="text-align: left;">Respuesta</th>
+<th style="text-align: left;">Respuesta orientadora</th>
 </tr>
 </thead>
 <tbody>
 <tr class="odd">
-<td style="text-align: left;">1. ¿Formato o socket?</td>
-<td style="text-align: left;">De lo que se lee y cómo se procesa: el socket costó menos de 1 ms (E0). Se separa comparando el tiempo de servidor de <code>EXPLAIN ANALYZE</code> con la latencia en el cliente</td>
+<td style="text-align: left;">1. ¿La ganancia viene del formato o de eliminar el socket?</td>
+<td style="text-align: left;"><span class="fragment" data-fragment-index="1">De lo que se lee y cómo se procesa: el socket costó menos de 1 ms (E0). Se separa comparando el tiempo de servidor de <code>EXPLAIN ANALYZE</code> con la latencia en el cliente</span></td>
 </tr>
 <tr class="even">
-<td style="text-align: left;">2. ¿Caché caliente?</td>
-<td style="text-align: left;">Es justa solo si se declara: medimos en caliente; <code>shared hit</code> frente a <code>read</code> muestra el estado. Falta el arranque en frío</td>
+<td style="text-align: left;">2. ¿Es justa la comparación con caché caliente?</td>
+<td style="text-align: left;"><span class="fragment" data-fragment-index="1">Es justa solo si se declara: medimos en caliente; <code>shared hit</code> frente a <code>read</code> muestra el estado. Falta el arranque en frío</span></td>
 </tr>
 <tr class="odd">
-<td style="text-align: left;">3. ¿Edición diaria?</td>
-<td style="text-align: left;">Parquet no se modifica en sitio: se reescribe. Se edita en PostGIS y se exportan instantáneas por lotes, particionadas por fecha o zona</td>
+<td style="text-align: left;">3. ¿Qué pasa si los datos se editan todos los días?</td>
+<td style="text-align: left;"><span class="fragment" data-fragment-index="1">Parquet no se modifica en sitio: se reescribe. Se edita en PostGIS y se exportan instantáneas por lotes, particionadas por fecha o zona</span></td>
 </tr>
 <tr class="even">
-<td style="text-align: left;">4. ¿Geodatabase corporativa?</td>
-<td style="text-align: left;">Como capa analítica y de datos abiertos; dominios, reglas, topología y versionamiento siguen en la geodatabase</td>
+<td style="text-align: left;">4. ¿Cómo encaja GeoParquet en una geodatabase corporativa?</td>
+<td style="text-align: left;"><span class="fragment" data-fragment-index="1">Como capa analítica y de datos abiertos; dominios, reglas, topología y versionamiento siguen en la geodatabase</span></td>
 </tr>
 <tr class="odd">
-<td style="text-align: left;">5. ¿Geometrías complejas?</td>
-<td style="text-align: left;">Cambia el balance E/S–CPU: más vértices, más WKB que decodificar y más memoria al materializar (E4). Es trabajo futuro</td>
+<td style="text-align: left;">5. ¿Valdría lo mismo con geometrías complejas (límites, hidrografía)?</td>
+<td style="text-align: left;"><span class="fragment" data-fragment-index="1">Cambia el balance E/S–CPU: más vértices, más WKB que decodificar y más memoria al materializar (E4). Es trabajo futuro</span></td>
 </tr>
 <tr class="even">
-<td style="text-align: left;">6. ¿Misma respuesta?</td>
-<td style="text-align: left;">Huella MD5 del resultado normalizado: solo se comparan tiempos con huellas idénticas, y todas coincidieron</td>
+<td style="text-align: left;">6. ¿Cómo sabemos que ambos motores responden lo mismo?</td>
+<td style="text-align: left;"><span class="fragment" data-fragment-index="1">Huella MD5 del resultado normalizado: solo se comparan tiempos con huellas idénticas, y todas coincidieron</span></td>
 </tr>
 </tbody>
 </table>
 </div>
 <aside class="notes">
 <ul>
+<li>Escuchar a la cohorte antes de avanzar: con la siguiente pulsación aparecen las respuestas orientadoras.</li>
 <li>Para versionar lagos de datos existen formatos de tabla como Apache Iceberg <span class="citation" data-cites="armbrust2021lakehouse">(<a href="#/references" role="doc-biblioref" onclick="">Armbrust et&nbsp;al., 2021</a>)</span>.</li>
 </ul>
 <style type="text/css">
@@ -2510,7 +2302,7 @@ Wu, Q. (2026). <em>GeoLibre: A Lightweight, Cloud-Native GIS Platform for Visual
 'autoAnimateDuration': 1,
 'autoAnimateUnmatched': true,
 'jumpToSlide': true,
-'menu': {"side":"left","useTextContentForMissingTitles":true,"markers":false,"loadIcons":false,"custom":[{"title":"Tools","icon":"\u003ci class=\"fas fa-gear\">\u003c/i>","content":"\u003cul class=\"slide-menu-items\">\n\u003cli class=\"slide-tool-item active\" data-item=\"0\">\u003ca href=\"#\" onclick=\"RevealMenuToolHandlers.fullscreen(event)\">\u003ckbd>f\u003c/kbd> Fullscreen\u003c/a>\u003c/li>\n\u003cli class=\"slide-tool-item\" data-item=\"1\">\u003ca href=\"#\" onclick=\"RevealMenuToolHandlers.speakerMode(event)\">\u003ckbd>s\u003c/kbd> Speaker View\u003c/a>\u003c/li>\n\u003cli class=\"slide-tool-item\" data-item=\"2\">\u003ca href=\"#\" onclick=\"RevealMenuToolHandlers.overview(event)\">\u003ckbd>o\u003c/kbd> Slide Overview\u003c/a>\u003c/li>\n\u003cli class=\"slide-tool-item\" data-item=\"3\">\u003ca href=\"#\" onclick=\"RevealMenuToolHandlers.togglePdfExport(event)\">\u003ckbd>e\u003c/kbd> PDF Export Mode\u003c/a>\u003c/li>\n\u003cli class=\"slide-tool-item\" data-item=\"4\">\u003ca href=\"#\" onclick=\"RevealMenuToolHandlers.toggleScrollView(event)\">\u003ckbd>r\u003c/kbd> Scroll View Mode\u003c/a>\u003c/li>\n\u003cli class=\"slide-tool-item\" data-item=\"5\">\u003ca href=\"#\" onclick=\"RevealMenuToolHandlers.toggleChalkboard(event)\">\u003ckbd>b\u003c/kbd> Toggle Chalkboard\u003c/a>\u003c/li>\n\u003cli class=\"slide-tool-item\" data-item=\"6\">\u003ca href=\"#\" onclick=\"RevealMenuToolHandlers.toggleNotesCanvas(event)\">\u003ckbd>c\u003c/kbd> Toggle Notes Canvas\u003c/a>\u003c/li>\n\u003cli class=\"slide-tool-item\" data-item=\"7\">\u003ca href=\"#\" onclick=\"RevealMenuToolHandlers.downloadDrawings(event)\">\u003ckbd>d\u003c/kbd> Download Drawings\u003c/a>\u003c/li>\n\u003cli class=\"slide-tool-item\" data-item=\"8\">\u003ca href=\"#\" onclick=\"RevealMenuToolHandlers.keyboardHelp(event)\">\u003ckbd>?\u003c/kbd> Keyboard Help\u003c/a>\u003c/li>\n\u003c/ul>"}],"openButton":true,"openButtonLabel":"Slide menu"},
+'menu': {"side":"left","useTextContentForMissingTitles":true,"markers":false,"loadIcons":false,"custom":[{"title":"Tools","icon":"<i class=\"fas fa-gear\"></i>","content":"<ul class=\"slide-menu-items\">\n<li class=\"slide-tool-item active\" data-item=\"0\"><a href=\"#\" onclick=\"RevealMenuToolHandlers.fullscreen(event)\"><kbd>f</kbd> Fullscreen</a></li>\n<li class=\"slide-tool-item\" data-item=\"1\"><a href=\"#\" onclick=\"RevealMenuToolHandlers.speakerMode(event)\"><kbd>s</kbd> Speaker View</a></li>\n<li class=\"slide-tool-item\" data-item=\"2\"><a href=\"#\" onclick=\"RevealMenuToolHandlers.overview(event)\"><kbd>o</kbd> Slide Overview</a></li>\n<li class=\"slide-tool-item\" data-item=\"3\"><a href=\"#\" onclick=\"RevealMenuToolHandlers.togglePdfExport(event)\"><kbd>e</kbd> PDF Export Mode</a></li>\n<li class=\"slide-tool-item\" data-item=\"4\"><a href=\"#\" onclick=\"RevealMenuToolHandlers.toggleScrollView(event)\"><kbd>r</kbd> Scroll View Mode</a></li>\n<li class=\"slide-tool-item\" data-item=\"5\"><a href=\"#\" onclick=\"RevealMenuToolHandlers.toggleChalkboard(event)\"><kbd>b</kbd> Toggle Chalkboard</a></li>\n<li class=\"slide-tool-item\" data-item=\"6\"><a href=\"#\" onclick=\"RevealMenuToolHandlers.toggleNotesCanvas(event)\"><kbd>c</kbd> Toggle Notes Canvas</a></li>\n<li class=\"slide-tool-item\" data-item=\"7\"><a href=\"#\" onclick=\"RevealMenuToolHandlers.downloadDrawings(event)\"><kbd>d</kbd> Download Drawings</a></li>\n<li class=\"slide-tool-item\" data-item=\"8\"><a href=\"#\" onclick=\"RevealMenuToolHandlers.keyboardHelp(event)\"><kbd>?</kbd> Keyboard Help</a></li>\n</ul>"}],"openButton":true},
 'chalkboard': {"buttons":true},
 'smaller': false,
  
@@ -2766,8 +2558,7 @@ Wu, Q. (2026). <em>GeoLibre: A Lightweight, Cloud-Native GIS Platform for Visual
               return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
           }
           // Inspect non-navigation links and adorn them if external
-          window.quartoDecorateExternalLinks = function (root) {
-         var links = (root || window.document).querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+         var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
           for (var i=0; i<links.length; i++) {
             const link = links[i];
             if (!isInternal(link.href)) {
@@ -2776,69 +2567,8 @@ Wu, Q. (2026). <em>GeoLibre: A Lightweight, Cloud-Native GIS Platform for Visual
               if (link.dataset.originalHref !== undefined) {
                 link.href = link.dataset.originalHref;
               }
-              if (!link.classList.contains('no-external-icon')) {
-              }
             }
           }
-          };
-          window.quartoDecorateExternalLinks(window.document);
-        // Esc closes the popup (WCAG 1.4.13) and focus leaving both trigger and
-        // popup closes it (WCAG 2.4.11); tippy handles neither for interactive popups.
-        const hideOnEscAndFocusOut = {
-          name: 'hideOnEscAndFocusOut',
-          defaultValue: true,
-          fn(instance) {
-            const dismiss = () => {
-              // A show scheduled by the trigger delay would otherwise reopen it
-              instance.clearDelayTimeouts();
-              instance.hide();
-            };
-            const onKeyDown = (event) => {
-              if (event.key !== 'Escape') {
-                return;
-              }
-              // Keep Esc from also reaching page handlers (e.g. reveal.js overview),
-              // except an open reveal.js slide menu, which Esc should close too.
-              // The menu handles keys only when its keyboard option is on.
-              const menuHandlesEsc = window.Reveal?.getPlugin?.('menu')?.isOpen() &&
-                window.Reveal.getConfig().menu?.keyboard !== false;
-              if (!menuHandlesEsc) {
-                event.stopPropagation();
-              }
-              if (instance.popper.contains(window.document.activeElement)) {
-                // Disabled while refocusing so the focus trigger does not reopen it
-                instance.disable();
-                instance.reference.focus();
-                instance.enable();
-              }
-              dismiss();
-            };
-            const onFocusOut = (event) => {
-              const target = event.relatedTarget;
-              if (target && !instance.reference.contains(target) &&
-                  !instance.popper.contains(target)) {
-                dismiss();
-              }
-            };
-            // On the trigger too: a click trigger (code-annotations: select) has no
-            // blur handling. Attached for the instance's lifetime so leaving the
-            // trigger also cancels a show still pending on the trigger delay.
-            instance.reference.addEventListener('focusout', onFocusOut);
-            return {
-              onShow() {
-                window.document.addEventListener('keydown', onKeyDown, true);
-                instance.popper.addEventListener('focusout', onFocusOut);
-              },
-              onHide() {
-                window.document.removeEventListener('keydown', onKeyDown, true);
-                instance.popper.removeEventListener('focusout', onFocusOut);
-              },
-              onDestroy() {
-                instance.reference.removeEventListener('focusout', onFocusOut);
-              },
-            };
-          },
-        };
         function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
           const config = {
             allowHTML: true,
@@ -2852,7 +2582,6 @@ Wu, Q. (2026). <em>GeoLibre: A Lightweight, Cloud-Native GIS Platform for Visual
             interactiveBorder: 10,
             theme: 'light-border',
             placement: 'bottom-start',
-            plugins: [hideOnEscAndFocusOut],
           };
           if (contentFn) {
             config.content = contentFn;
