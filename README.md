@@ -125,14 +125,15 @@ Estructura exigida por la guía del curso (`proyectos/tema_XX_[nombre_tema]/`):
 | Artefacto | Descripción |
 | :-- | :-- |
 | [`01_informe_duckdb_geoparquet.qmd`](proyectos/tema_01_duckdb_geoparquet/01_informe_duckdb_geoparquet.qmd) | Reporte científico; se compila como capítulo del libro del curso |
-| [`01_slides_duckdb_geoparquet.qmd`](proyectos/tema_01_duckdb_geoparquet/01_slides_duckdb_geoparquet.qmd) | Diapositivas Quarto RevealJS del bloque 1 |
+| [`01_slides_duckdb_geoparquet.qmd`](proyectos/tema_01_duckdb_geoparquet/01_slides_duckdb_geoparquet.qmd) | Diapositivas Quarto RevealJS del bloque 1, con el formato de las presentaciones de la asignatura (tabla de contenidos, diagramas `dot`, notas del expositor, pizarra) |
 | [`presentacion/index.html`](proyectos/tema_01_duckdb_geoparquet/presentacion/index.html) | Presentación interactiva HTML5 autocontenida (28 diapositivas animadas; flechas, rueda o botones; tecla N para notas del expositor) |
 | [`01_taller_duckdb_geoparquet.qmd`](proyectos/tema_01_duckdb_geoparquet/01_taller_duckdb_geoparquet.qmd) | Guía ejecutable paso a paso del bloque 2 |
 | [`references.bib`](proyectos/tema_01_duckdb_geoparquet/references.bib) | Literatura técnica y científica citada |
 | [`taller_en_clase.html`](proyectos/tema_01_duckdb_geoparquet/taller_en_clase.html) | Taller autocontenido con resultados esperados, figuras y preguntas reflexivas, listo para usar en el aula |
 | [`presentacion/presentacion.pdf`](proyectos/tema_01_duckdb_geoparquet/presentacion/presentacion.pdf) | Presentación en PDF, 38 diapositivas en su estado final (sin animación) para enviar o imprimir |
 | [`articulo_cientifico.pdf`](proyectos/tema_01_duckdb_geoparquet/articulo_cientifico.pdf) · [`taller_en_clase.pdf`](proyectos/tema_01_duckdb_geoparquet/taller_en_clase.pdf) · [`taller_estudiantes.pdf`](proyectos/tema_01_duckdb_geoparquet/taller_estudiantes.pdf) | Versiones PDF del artículo y del taller (la de estudiantes sin respuestas orientadoras) |
-| [`resultados/`](proyectos/tema_01_duckdb_geoparquet/resultados/) | Mediciones (`benchmark.csv`, `resumen.csv`), planes de ejecución y figuras del informe |
+| [`resultados/`](proyectos/tema_01_duckdb_geoparquet/resultados/) | Mediciones (`benchmark.csv`, `resumen.csv`), planes de ejecución, figuras del informe (`figuras/`) y del taller (`taller/`, `figuras_taller/`) |
+| [`hoja_resultados.csv`](proyectos/tema_01_duckdb_geoparquet/hoja_resultados.csv) | Hoja del Momento E: tiempos de referencia del equipo y columna `propio` para cada participante |
 
 ### Banco de pruebas validado
 
@@ -146,6 +147,9 @@ Las mediciones del informe se produjeron con el banco de pruebas que vive junto 
 | [`scripts/02_cargar_postgis.py`](proyectos/tema_01_duckdb_geoparquet/scripts/02_cargar_postgis.py) | Fase 3: ingesta en PostGIS con `COPY` e índices GiST |
 | [`scripts/03_benchmark.py`](proyectos/tema_01_duckdb_geoparquet/scripts/03_benchmark.py) | Fase 4: experimentos E0 a E4 |
 | [`scripts/04_resumen_y_figuras.py`](proyectos/tema_01_duckdb_geoparquet/scripts/04_resumen_y_figuras.py) | Fase 5: resumen, verificación de equivalencia y figuras |
+| [`scripts/05_figuras_taller.py`](proyectos/tema_01_duckdb_geoparquet/scripts/05_figuras_taller.py) | Figuras del taller (mapa de la zona, área por clase, grupos de filas, calidad de atributos, hoja de resultados) a partir del GeoParquet de la zona |
+| [`scripts/06_figuras_presentacion.py`](proyectos/tema_01_duckdb_geoparquet/scripts/06_figuras_presentacion.py) | Figura conceptual de la curva de Hilbert para las diapositivas |
+| [`scripts/reproducir_figuras.sh`](proyectos/tema_01_duckdb_geoparquet/scripts/reproducir_figuras.sh) | Reconstruye todas las figuras (04 → 05 → 06) y, si hay Quarto, las diapositivas y el taller |
 
 Para reproducirlo, desde la carpeta del proyecto:
 
@@ -160,6 +164,13 @@ docker exec tema01_bench python scripts/04_resumen_y_figuras.py
 ```
 
 Los datos derivados (`datos/`, cerca de 2 GB) no se versionan: se regeneran con los dos primeros scripts.
+
+Para reconstruir solo las figuras del informe, del taller y de las diapositivas, sin repetir el benchmark ni descargar datos (usa los CSV de `resultados/` y el GeoParquet del Plan B versionado):
+
+```bash
+docker exec tema01_bench bash scripts/reproducir_figuras.sh
+quarto render 01_slides_duckdb_geoparquet.qmd   # desde el equipo anfitrión
+```
 
 ### Diseño ampliado (en el nivel superior del repositorio)
 
