@@ -762,6 +762,31 @@ En QGIS, los edificios deben dibujarse sobre Teusaquillo y Chapinero.
 
 Los valores *medidos* se obtuvieron ejecutando las celdas con DuckDB 1.4.4 sobre `datos_taller/edificios_zona_plan_b.parquet` y con el contenedor `db-postgis` del curso (PostGIS 3.6.1). Los tiempos dependen del equipo de cada participante y se discuten en el Bloque 3 junto con los resultados del informe.
 
+### Figuras propias del taller
+
+Cada participante reconstruye las figuras del taller con su propio archivo. El script usa solo el núcleo de DuckDB (lector de Parquet), Shapely y pyproj, así que funciona sin red y sin la extensión `spatial`:
+
+1. Anote sus tiempos de las consultas 1 y 2 en la columna `propio` de `hoja_resultados.csv`.
+2. Ejecute el script:
+
+```bash
+docker exec tema01_bench python scripts/05_figuras_taller.py
+```
+
+El script lee `datos_taller/edificios_zona.parquet` (o el archivo del Plan B si no existe), escribe un archivo de control desordenado (`datos_taller/edificios_zona_desordenado.parquet`, no versionado) y produce las tablas en `resultados/taller/` y las figuras en `resultados/figuras_taller/`.
+
+![Los 117 895 edificios de la zona del taller por clase de Overture y la ventana de la Ciudad Universitaria del Momento C.](resultados/figuras_taller/t1_mapa_zona.png){#fig-taller-t1 fig-alt="Mapa de puntos de edificios de Teusaquillo y Chapinero coloreados por clase, con un recuadro punteado sobre la Ciudad Universitaria." width="60%"}
+
+![Área construida por clase en EPSG:9377 (total 1331,3 ha). Más de la mitad de los edificios no trae clase en Overture.](resultados/figuras_taller/t2_area_por_clase.png){#fig-taller-t2 fig-alt="Barras horizontales del área construida en hectáreas por clase de edificio."}
+
+![Caja de cada grupo de filas según las estadísticas del pie del archivo. Con orden de Hilbert, 4 de 12 grupos tocan la ventana; en orden pseudoaleatorio, los 12.](resultados/figuras_taller/t3_grupos_de_filas.png){#fig-taller-t3 fig-alt="Dos mapas: a la izquierda cajas pequeñas y compactas, cuatro de ellas resaltadas; a la derecha cajas que cubren toda la zona."}
+
+![Proporción de edificios de la zona con clase, número de pisos y altura: solo el 0,3 % trae `height`.](resultados/figuras_taller/t4_calidad_atributos.png){#fig-taller-t4 fig-alt="Tres barras de completitud: clase 41 por ciento, número de pisos 1,8 por ciento y altura 0,3 por ciento."}
+
+![Tiempos de las consultas 1 y 2 en DuckDB y PostGIS, leídos de `hoja_resultados.csv`. Si la columna `propio` está vacía, se grafica la referencia del equipo.](resultados/figuras_taller/t5_hoja_momento_c.png){#fig-taller-t5 fig-alt="Barras de latencia de las consultas 1 y 2: DuckDB más rápido que PostGIS en ambas."}
+
+Los tamaños que imprime el script (11,8 MB ordenado y 16,6 MB desordenado con DuckDB 2.0.1) difieren de la tabla (11,3 y 15,9 MB, escritos con DuckDB 1.4.4): la compresión depende de la versión que escribe el archivo; los conteos y el área no cambian.
+
 ::: {.callout-tip}
 ## Preguntas reflexivas del cierre
 
