@@ -1,0 +1,8 @@
+medida,valor
+edificios,117895.0
+area_construida_ha,1331.3
+grupos_de_filas,12.0
+grupos_que_tocan_la_ventana_ordenado,4.0
+grupos_que_tocan_la_ventana_desordenado,12.0
+mb_geoparquet_ordenado,11.8
+mb_geoparquet_desordenado,16.6

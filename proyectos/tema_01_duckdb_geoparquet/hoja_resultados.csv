@@ -1,0 +1,5 @@
+consulta,motor,unidad,referencia,propio
+Consulta 1 (ventana),DuckDB,ms,8.1,
+Consulta 1 (ventana),PostGIS,ms,35.2,
+Consulta 2 (agregación),DuckDB,ms,91.7,
+Consulta 2 (agregación),PostGIS,ms,224.2,

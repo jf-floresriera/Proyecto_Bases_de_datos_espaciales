@@ -1,6 +1,7 @@
 """Fase 5 · Análisis: resume las mediciones y genera las figuras del informe y las diapositivas.
 
-Entradas:  resultados/benchmark.csv, resultados/ingesta.csv, resultados/planes/*.txt, datos/*
+Entradas:  resultados/benchmark.csv, resultados/ingesta.csv, resultados/planes/*.txt,
+            datos/* (opcional: sin esa carpeta se usa resultados/almacenamiento.csv)
 Salidas:   resultados/resumen.csv, resultados/almacenamiento.csv, resultados/figuras/*.png
 """
 import re
@@ -188,15 +189,21 @@ def fig_e4(r, df):
 
 
 def almacenamiento():
-    ing = dict(pd.read_csv(RES / "ingesta.csv").values)
-    filas = [
-        ("GeoParquet ordenado (Hilbert)", (DATOS / "edificios_hilbert.parquet").stat().st_size / 2**20, "duckdb"),
-        ("GeoParquet desordenado", (DATOS / "edificios_aleatorio.parquet").stat().st_size / 2**20, "duckdb"),
-        ("Base DuckDB con R-tree", (DATOS / "edificios.duckdb").stat().st_size / 2**20, "duckdb"),
-        ("PostGIS: tabla + GiST + PK + B-tree", float(ing["mb_total_postgis"]), "postgis"),
-    ]
-    a = pd.DataFrame(filas, columns=["almacenamiento", "mb", "motor"])
-    a.to_csv(RES / "almacenamiento.csv", index=False)
+    archivos = [DATOS / "edificios_hilbert.parquet", DATOS / "edificios_aleatorio.parquet", DATOS / "edificios.duckdb"]
+    if all(f.exists() for f in archivos):
+        ing = dict(pd.read_csv(RES / "ingesta.csv").values)
+        filas = [
+            ("GeoParquet ordenado (Hilbert)", archivos[0].stat().st_size / 2**20, "duckdb"),
+            ("GeoParquet desordenado", archivos[1].stat().st_size / 2**20, "duckdb"),
+            ("Base DuckDB con R-tree", archivos[2].stat().st_size / 2**20, "duckdb"),
+            ("PostGIS: tabla + GiST + PK + B-tree", float(ing["mb_total_postgis"]), "postgis"),
+        ]
+        a = pd.DataFrame(filas, columns=["almacenamiento", "mb", "motor"])
+        a.to_csv(RES / "almacenamiento.csv", index=False)
+    else:
+        # Sin la carpeta datos/ (no versionada, ~2 GB) se usan los tamaños ya medidos
+        print("datos/ no está: la figura de almacenamiento se dibuja desde resultados/almacenamiento.csv")
+        a = pd.read_csv(RES / "almacenamiento.csv")
     fig, ax = plt.subplots(figsize=(7.5, 2.6))
     barras(ax, list(a["almacenamiento"]), list(a["mb"]), [color(m) for m in a["motor"]], lambda v: f"{v:.0f} MB")
     ax.set_xlabel("Tamaño en disco (MB)")

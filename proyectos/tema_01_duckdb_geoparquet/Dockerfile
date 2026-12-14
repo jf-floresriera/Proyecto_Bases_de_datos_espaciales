@@ -16,7 +16,8 @@ RUN rm -f /etc/apt/sources.list.d/pgdg.list \
 
 RUN /usr/local/bin/python3.12 -m venv /opt/venv \
  && /opt/venv/bin/pip install --no-cache-dir \
-      duckdb==2.0.1 psycopg2-binary==2.9.10 psutil==7.1.3 pandas==2.3.3 matplotlib==3.10.7
+      duckdb==2.0.1 psycopg2-binary==2.9.10 psutil==7.1.3 pandas==2.3.3 matplotlib==3.10.7 \
+      shapely==2.2.0 pyproj==3.8.0
 
 # Extensiones de DuckDB preinstaladas: el experimento no depende de la red
 RUN /opt/venv/bin/python -c "import duckdb; c=duckdb.connect(); [c.sql(f'INSTALL {e}') for e in ('spatial','httpfs','postgres')]"
