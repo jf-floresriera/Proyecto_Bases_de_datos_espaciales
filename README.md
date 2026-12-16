@@ -187,7 +187,7 @@ El nivel superior contiene un diseño más amplio, previsto antes de medir: serv
 | [`scripts/03_benchmark.py`](scripts/03_benchmark.py) | Experimentos E0-E3 con latencia, CPU, RSS y E/S |
 | [`scripts/04_graficas.py`](scripts/04_graficas.py) | Resumen, figuras y verificación de que ambos motores responden lo mismo |
 | [`scripts/monitor_docker.sh`](scripts/monitor_docker.sh) · [`monitor_docker.ps1`](scripts/monitor_docker.ps1) | Muestreo de `docker stats` (Linux/macOS · Windows) |
-| [`resultados/`](resultados/) | Salidas medidas; ninguna cifra se escribe a mano |
+| `resultados/` | Se crea al ejecutar este diseño. Los resultados medidos del informe están en [`proyectos/tema_01_duckdb_geoparquet/resultados/`](proyectos/tema_01_duckdb_geoparquet/resultados/) |
 
 <img src="assets/readme/divider.svg" alt="" width="100%">
 
