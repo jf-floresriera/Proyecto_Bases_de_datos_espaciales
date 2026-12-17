@@ -1,0 +1,280 @@
+---
+title: "Práctica rápida: los edificios del campus de la Universidad Nacional con DuckDB"
+subtitle: "Tema 01 · DuckDB espacial y GeoParquet · 15 minutos"
+author: "Equipo 01"
+lang: es
+format:
+  html:
+    toc: true
+    number-sections: true
+    code-copy: true
+    embed-resources: true
+execute:
+  eval: false
+jupyter: python3
+---
+
+## Objetivo
+
+Responder en 15 minutos una pregunta concreta: **¿cuántos edificios hay en la Ciudad Universitaria de la Universidad Nacional de Colombia en Bogotá, de qué tipo son y qué porcentaje del campus ocupan?** Para responderla se usan los datos abiertos de edificios de Overture Maps y el polígono del campus.
+
+La idea es mostrar lo práctico de DuckDB:
+
+- **No hay servidor, ni Docker, ni base de datos que crear.** Basta con Python y una librería que se instala en segundos, en Windows, macOS, Linux o Google Colab.
+- **Los archivos se consultan tal como se publican**: un GeoParquet con 117 895 edificios y un GeoJSON con el polígono del campus.
+- **El orden espacial y la columna `bbox`** permiten leer solo la parte del archivo que interesa.
+
+| Paso | Minutos | Qué se hace |
+|:--|--:|:--|
+| 0 | 1 | Instalar DuckDB y abrir la conexión |
+| 1 | 2 | Cargar el polígono del campus y medir su área |
+| 2 | 4 | Encontrar los edificios del campus |
+| 3 | 4 | Comprobar que el filtro `bbox` ahorra lectura |
+| 4 | 2 | Calcular la ocupación del campus |
+| 5 | 2 | Exportar el resultado y cerrar |
+
+: Agenda de la práctica {#tbl-agenda-practica}
+
+### Archivos de esta carpeta
+
+| Archivo | Contenido |
+|:--|:--|
+| `datos/edificios_zona.parquet` | 117 895 edificios de Overture Maps (release 2026-11-18.0) en el centro de Bogotá (longitud −74,10 a −74,05; latitud 4,60 a 4,67), ordenados por curva de Hilbert. 11,8 MB. |
+| `datos/campus_unal.geojson` | Polígono de la Ciudad Universitaria (116,8 ha), tomado de Overture Maps, tema `base/land_use`, que a su vez proviene de OpenStreetMap. |
+
+: Datos de la práctica {#tbl-datos-practica}
+
+## Instalar DuckDB y abrir la conexión
+
+Toda la instalación es un solo comando en la terminal (en una celda de Colab, anteponiendo `!`):
+
+```bash
+pip install duckdb
+```
+
+Abra Python, un cuaderno de Jupyter o Colab **en esta carpeta** (`taller_final_facilito`) y ejecute el código. La primera vez, `INSTALL spatial` descarga la extensión espacial (unos segundos, con internet); de ahí en adelante funciona sin conexión.
+
+En Colab, suba antes los dos archivos de `datos/` con el panel de archivos, dentro de una carpeta llamada `datos`.
+
+```{python}
+#| label: setup-practica
+#| echo: true
+
+import time
+
+import duckdb
+
+EDIFICIOS = "datos/edificios_zona.parquet"
+CAMPUS = "datos/campus_unal.geojson"
+
+con = duckdb.connect()  # base en memoria, dentro del proceso de Python
+con.sql("INSTALL spatial; LOAD spatial;")
+con.sql(f"SELECT count(*) AS edificios_en_la_zona FROM '{EDIFICIOS}'").show()
+```
+
+Resultado esperado: 117 895 edificios. DuckDB leyó el GeoParquet sin importarlo.
+
+## Cargar el polígono del campus
+
+**Tarea.** Lea el GeoJSON con `ST_Read`, guarde la geometría en una variable de DuckDB llamada `campus` y calcule el área del campus en hectáreas. Para medir en metros, transforme a EPSG:9377 (MAGNA-SIRGAS Origen Nacional).
+
+::: {.callout-tip collapse="true"}
+## Solución
+
+```{python}
+#| label: dml-cargar-campus
+#| echo: true
+
+con.sql(f"SET VARIABLE campus = (SELECT geom FROM ST_Read('{CAMPUS}'))")
+
+con.sql("""
+SELECT round(ST_Area(ST_Transform(getvariable('campus'), 'EPSG:4326', 'EPSG:9377',
+                                  always_xy := true)) / 10000, 1) AS area_campus_ha
+""").show()
+```
+
+Resultado esperado: 116,8 ha. `ST_Read` usa GDAL, así que el mismo código abre un Shapefile, un GeoPackage o un KML.
+:::
+
+## Encontrar los edificios del campus
+
+**Tarea.** Cree una tabla `edificios_campus` con los edificios que se intersectan con el polígono. Luego cuente cuántos son y agrúpelos por `clase`.
+
+::: {.callout-tip collapse="true"}
+## Solución
+
+```{python}
+#| label: query-edificios-campus
+#| echo: true
+
+con.sql(f"""
+CREATE OR REPLACE TABLE edificios_campus AS
+SELECT *
+FROM '{EDIFICIOS}'
+WHERE ST_Intersects(geometry, getvariable('campus'))
+""")
+
+con.sql("SELECT count(*) AS edificios_en_campus FROM edificios_campus").show()
+
+con.sql("""
+SELECT coalesce(clase, '(sin clase)') AS clase, count(*) AS n
+FROM edificios_campus
+GROUP BY 1
+ORDER BY n DESC
+LIMIT 6
+""").show()
+```
+
+Resultado esperado: 320 edificios. Por clase: `(sin clase)` 181, `university` 99, `school` 15, `greenhouse` 10, `roof` 4 y `stadium` 2. Que más de la mitad no tenga clase es normal en datos colaborativos; vale la pena comentarlo.
+:::
+
+## Comprobar el ahorro del filtro `bbox`
+
+El archivo tiene 12 grupos de filas y está ordenado por curva de Hilbert, así que los edificios del campus quedan en pocos grupos. La columna `bbox` guarda, para cada grupo, el mínimo y el máximo de las coordenadas: con eso DuckDB puede saltarse los grupos que no tocan el campus.
+
+```{python}
+#| label: setup-extension-campus
+#| echo: true
+
+X1, Y1, X2, Y2 = con.execute("""
+SELECT ST_XMin(g), ST_YMin(g), ST_XMax(g), ST_YMax(g)
+FROM (SELECT getvariable('campus') AS g)
+""").fetchall()[0]
+print(X1, Y1, X2, Y2)
+```
+
+**Tarea A.** Con `parquet_metadata()`, cuente cuántos de los 12 grupos de filas tienen un `bbox` que se cruza con la extensión del campus.
+
+::: {.callout-tip collapse="true"}
+## Solución A
+
+```{python}
+#| label: audit-grupos-candidatos
+#| echo: true
+
+con.sql(f"""
+SELECT count(*) AS grupos_candidatos
+FROM (
+    SELECT row_group_id,
+           max(CASE WHEN path_in_schema = 'bbox, xmin' THEN CAST(stats_min AS DOUBLE) END) AS xmin,
+           max(CASE WHEN path_in_schema = 'bbox, xmax' THEN CAST(stats_max AS DOUBLE) END) AS xmax,
+           max(CASE WHEN path_in_schema = 'bbox, ymin' THEN CAST(stats_min AS DOUBLE) END) AS ymin,
+           max(CASE WHEN path_in_schema = 'bbox, ymax' THEN CAST(stats_max AS DOUBLE) END) AS ymax
+    FROM parquet_metadata('{EDIFICIOS}')
+    GROUP BY row_group_id
+)
+WHERE xmin <= {X2} AND xmax >= {X1} AND ymin <= {Y2} AND ymax >= {Y1}
+""").show()
+```
+
+Resultado esperado: 4 de 12. Los otros 8 grupos no se necesitan leer.
+:::
+
+**Tarea B.** Cuente los edificios del campus de dos maneras, solo con `ST_Intersects` y agregando antes el filtro sobre `bbox`, y compare la mediana de 5 ejecuciones.
+
+::: {.callout-tip collapse="true"}
+## Solución B
+
+```{python}
+#| label: query-campus-con-sin-bbox
+#| echo: true
+
+CON_BBOX = f"""
+SELECT count(*) FROM '{EDIFICIOS}'
+WHERE bbox.xmin <= {X2} AND bbox.xmax >= {X1}
+  AND bbox.ymin <= {Y2} AND bbox.ymax >= {Y1}
+  AND ST_Intersects(geometry, getvariable('campus'))
+"""
+SIN_BBOX = f"""
+SELECT count(*) FROM '{EDIFICIOS}'
+WHERE ST_Intersects(geometry, getvariable('campus'))
+"""
+
+
+def mediana_ms(sql, n=5):
+    con.execute(sql).fetchall()  # ejecución de calentamiento, se descarta
+    tiempos = []
+    for _ in range(n):
+        t0 = time.perf_counter()
+        filas = con.execute(sql).fetchall()
+        tiempos.append((time.perf_counter() - t0) * 1000)
+    return sorted(tiempos)[n // 2], filas[0][0]
+
+
+for nombre, sql in [("con bbox", CON_BBOX), ("sin bbox", SIN_BBOX)]:
+    ms, n = mediana_ms(sql)
+    print(f"{nombre}: {n} edificios en {ms:.1f} ms")
+```
+
+Resultado esperado: 320 edificios en ambos casos. En nuestra prueba, en un portátil, la consulta con `bbox` tardó unos 4 ms y la consulta sin él unos 19 ms. Es casi cinco veces menos, porque solo se leyeron 4 de los 12 grupos. Los tiempos cambian según el equipo, pero la diferencia se nota en cualquiera.
+:::
+
+## Calcular la ocupación del campus
+
+**Tarea.** Sume el área de las huellas de los edificios del campus en hectáreas y calcule qué porcentaje del campus ocupan.
+
+::: {.callout-tip collapse="true"}
+## Solución
+
+```{python}
+#| label: query-ocupacion-campus
+#| echo: true
+
+con.sql("""
+WITH areas AS (
+    SELECT sum(ST_Area(ST_Transform(geometry, 'EPSG:4326', 'EPSG:9377', always_xy := true))) AS huella_m2,
+           ST_Area(ST_Transform(getvariable('campus'), 'EPSG:4326', 'EPSG:9377', always_xy := true)) AS campus_m2
+    FROM edificios_campus
+)
+SELECT round(huella_m2 / 10000, 2) AS huella_ha,
+       round(100 * huella_m2 / campus_m2, 1) AS ocupacion_pct
+FROM areas
+""").show()
+```
+
+Resultado esperado: unas 22 ha de huella construida, el 18,8 % del campus. El resto son zonas verdes, vías y canchas.
+:::
+
+## Exportar el resultado y cerrar
+
+**Tarea.** Guarde los edificios del campus como GeoParquet en `datos/edificios_campus_unal.parquet`, compruebe que tiene la clave `geo` y liste los cinco edificios con nombre de mayor huella.
+
+::: {.callout-tip collapse="true"}
+## Solución
+
+```{python}
+#| label: export-edificios-campus
+#| echo: true
+
+con.sql("""
+COPY (SELECT id, nombre, clase, height, num_floors, geometry FROM edificios_campus)
+TO 'datos/edificios_campus_unal.parquet' (FORMAT PARQUET)
+""")
+con.sql("SELECT decode(key) AS clave FROM parquet_kv_metadata('datos/edificios_campus_unal.parquet')").show()
+
+con.sql("""
+SELECT nombre,
+       round(ST_Area(ST_Transform(geometry, 'EPSG:4326', 'EPSG:9377', always_xy := true))) AS huella_m2
+FROM edificios_campus
+WHERE nombre IS NOT NULL
+ORDER BY huella_m2 DESC
+LIMIT 5
+""").show()
+```
+
+Resultado esperado: la clave `geo`, y en el listado Medicina, el edificio Manuel Ancízar, Biología, la Hemeroteca Nacional y el edificio Rogelio Salmona. El archivo exportado se puede arrastrar a QGIS y se abre como capa.
+:::
+
+## Preguntas de cierre
+
+1. ¿Qué habría que hacer para responder la misma pregunta con PostGIS, y qué no fue necesario con DuckDB?
+2. ¿Por qué solo 4 de los 12 grupos de filas eran candidatos? ¿Qué pasaría si el archivo estuviera desordenado?
+3. Más de la mitad de los edificios no tiene clase. ¿Cómo afecta eso a un análisis basado en datos abiertos?
+
+::: {.callout-note collapse="true"}
+## Respuestas orientadoras
+
+1. Con PostGIS habría que levantar el servidor, crear la base y las tablas, cargar el GeoParquet y el GeoJSON (por ejemplo con `ogr2ogr`) y crear los índices. Con DuckDB bastó `pip install duckdb`: los dos archivos se consultaron tal como se publicaron, dentro del mismo proceso de Python.
+2. Porque el archivo está ordenado por curva de Hilbert y los edificios cercanos quedan en los mismos grupos. Si estuviera desordenado, cada grupo tendría edificios de toda la zona, su `bbox` cubriría el campus y no se podría descartar ninguno: 12 de 12.
+3. Los conteos por tipo de edificio quedan incompletos y sesgados hacia lo que los voluntarios han etiquetado. Con datos abiertos conviene reportar siempre la proporción de datos faltantes.
+:::
