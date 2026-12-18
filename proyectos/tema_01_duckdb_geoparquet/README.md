@@ -1,3 +1,5 @@
+<img src="../../assets/readme/banner.svg" alt="Tema 01 · DuckDB espacial y GeoParquet frente a PostgreSQL/PostGIS" width="100%">
+
 # Tema 01 · DuckDB espacial y GeoParquet frente a PostGIS
 
 Equipo 01: Jesús Enrique Flores Riera y Raúl Andrés Posada Maldonado · Bases de datos espaciales, 2026-2
@@ -18,6 +20,8 @@ La tabla `divpol.municipios` del Momento D solo existe en `sig_db_unal`; por eso
 El `docker-compose.yml` de la raíz del repositorio pertenece a un diseño ampliado que no se usó para el informe. Ninguno de los dos flujos lo necesita.
 
 El taller oficial es `01_taller_duckdb_geoparquet.qmd`. La carpeta [`taller_final_simplificado/`](taller_final_simplificado/README.md) es una práctica corta complementaria (15 minutos, solo con DuckDB y sin Docker).
+
+<img src="../../assets/readme/divider.svg" alt="" width="100%">
 
 ## Flujo 1: reproducir el informe y las figuras
 
@@ -62,6 +66,10 @@ docker exec tema01_bench python scripts/06_figuras_presentacion.py
 
 Para terminar, `docker compose down` detiene el contenedor.
 
+Resultados publicados que se reproducen con este flujo:
+
+<img src="../../assets/readme/resultados.svg" alt="Barras animadas: latencia y espacio de DuckDB frente a PostGIS" width="100%">
+
 ### Usar Visual Studio Code con `tema01_bench`
 
 Las bibliotecas están en `/opt/venv`, no en el Python del sistema. [`.vscode/settings.json`](.vscode/settings.json) ya selecciona ese intérprete:
@@ -69,6 +77,8 @@ Las bibliotecas están en `/opt/venv`, no en el Python del sistema. [`.vscode/se
 1. Paleta de comandos → **Dev Containers: Attach to Running Container...** → `tema01_bench`.
 2. **File → Open Folder...** → `/tema01`. La configuración solo se aplica si se abre esta carpeta, no una superior.
 3. Si VS Code recuerda otro intérprete y aparece `No module named 'duckdb'`: **Python: Select Interpreter** → `/opt/venv/bin/python`.
+
+<img src="../../assets/readme/divider.svg" alt="" width="100%">
 
 ## Flujo 2: taller de aula
 
@@ -125,6 +135,8 @@ docker exec contenedor_sig_unal jupyter server list
 * Sin acceso a Amazon S3, se usa `datos_taller/edificios_zona_plan_b.parquet` (sección *Plan B* del taller).
 * Las figuras del Momento E se generan con `05_figuras_taller.py` en `tema01_bench` (Flujo 1). Los dos contenedores ven la misma carpeta, así que el script encuentra el archivo que escribió el taller.
 * El resultado se revisa en QGIS Desktop o, sin instalar nada, en [GeoLibre](https://viewer.geolibre.app); el Momento D explica ambas vías.
+
+<img src="../../assets/readme/divider.svg" alt="" width="100%">
 
 ## Documentos: fuente y compilado
 
