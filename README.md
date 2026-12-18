@@ -3,7 +3,7 @@
 <img src="assets/readme/banner.svg" alt="Tema 01 · DuckDB espacial y GeoParquet frente a PostgreSQL/PostGIS" width="100%">
 
 <p>
-  <img src="https://img.shields.io/badge/DuckDB-1.5.6-FFD43B?style=for-the-badge&labelColor=0b1220" alt="DuckDB 1.5.6">
+  <img src="https://img.shields.io/badge/DuckDB-2.0.1-FFD43B?style=for-the-badge&labelColor=0b1220" alt="DuckDB 2.0.1">
   <img src="https://img.shields.io/badge/PostGIS-17--3.5-336791?style=for-the-badge&labelColor=0b1220" alt="PostGIS 17-3.5">
   <img src="https://img.shields.io/badge/GeoParquet-1.1-FFD43B?style=for-the-badge&labelColor=0b1220" alt="GeoParquet 1.1">
   <img src="https://img.shields.io/badge/Docker-Compose-336791?style=for-the-badge&labelColor=0b1220" alt="Docker Compose">
@@ -120,6 +120,8 @@ Interpretación completa en el [informe](proyectos/tema_01_duckdb_geoparquet/01_
 
 ## Entregables
 
+**Para reproducir el trabajo paso a paso, empiece por el [README del Tema 01](proyectos/tema_01_duckdb_geoparquet/README.md)**: explica qué contenedor ejecuta cada componente y los comandos en orden.
+
 Estructura exigida por la guía del curso (`proyectos/tema_XX_[nombre_tema]/`):
 
 | Artefacto | Descripción |
@@ -129,9 +131,9 @@ Estructura exigida por la guía del curso (`proyectos/tema_XX_[nombre_tema]/`):
 | [`presentacion/index.html`](proyectos/tema_01_duckdb_geoparquet/presentacion/index.html) | Presentación interactiva HTML5 autocontenida (28 diapositivas animadas; flechas, rueda o botones; tecla N para notas del expositor) |
 | [`01_taller_duckdb_geoparquet.qmd`](proyectos/tema_01_duckdb_geoparquet/01_taller_duckdb_geoparquet.qmd) | Guía ejecutable paso a paso del bloque 2 |
 | [`references.bib`](proyectos/tema_01_duckdb_geoparquet/references.bib) | Literatura técnica y científica citada |
-| [`taller_en_clase.html`](proyectos/tema_01_duckdb_geoparquet/taller_en_clase.html) | Taller autocontenido con resultados esperados, figuras y preguntas reflexivas, listo para usar en el aula |
+| [`01_taller_duckdb_geoparquet.html`](proyectos/tema_01_duckdb_geoparquet/01_taller_duckdb_geoparquet.html) | Taller autocontenido con resultados esperados, figuras y preguntas reflexivas, listo para usar en el aula |
 | [`presentacion/presentacion.pdf`](proyectos/tema_01_duckdb_geoparquet/presentacion/presentacion.pdf) | Presentación en PDF, 38 diapositivas en su estado final (sin animación) para enviar o imprimir |
-| [`articulo_cientifico.pdf`](proyectos/tema_01_duckdb_geoparquet/articulo_cientifico.pdf) · [`taller_en_clase.pdf`](proyectos/tema_01_duckdb_geoparquet/taller_en_clase.pdf) · [`taller_estudiantes.pdf`](proyectos/tema_01_duckdb_geoparquet/taller_estudiantes.pdf) | Versiones PDF del artículo y del taller (la de estudiantes sin respuestas orientadoras) |
+| [`01_informe_duckdb_geoparquet.pdf`](proyectos/tema_01_duckdb_geoparquet/01_informe_duckdb_geoparquet.pdf) · [`01_taller_duckdb_geoparquet.pdf`](proyectos/tema_01_duckdb_geoparquet/01_taller_duckdb_geoparquet.pdf) · [`01_taller_duckdb_geoparquet_estudiantes.pdf`](proyectos/tema_01_duckdb_geoparquet/01_taller_duckdb_geoparquet_estudiantes.pdf) | Versiones PDF del artículo y del taller (la de estudiantes sin respuestas orientadoras) |
 | [`resultados/`](proyectos/tema_01_duckdb_geoparquet/resultados/) | Mediciones (`benchmark.csv`, `resumen.csv`), planes de ejecución, figuras del informe (`figuras/`) y del taller (`taller/`, `figuras_taller/`) |
 | [`hoja_resultados.csv`](proyectos/tema_01_duckdb_geoparquet/hoja_resultados.csv) | Hoja del Momento E: tiempos de referencia del equipo y columna `propio` para cada participante |
 
