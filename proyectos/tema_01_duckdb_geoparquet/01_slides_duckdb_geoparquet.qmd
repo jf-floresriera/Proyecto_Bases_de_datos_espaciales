@@ -6,6 +6,8 @@ date: today
 lang: es
 bibliography: references.bib
 csl: apa.csl
+filters:
+  - filtro_quarto.lua
 format:
   revealjs:
     theme: default
@@ -278,6 +280,7 @@ $$
 :::
 
 ```sql
+--| label: query-agregacion-s3
 SELECT clase, count(*)
 FROM 's3://overturemaps-us-west-2/release/2026-11-18.0/theme=buildings/type=building/*.parquet'
 GROUP BY clase;
@@ -346,6 +349,7 @@ digraph Parquet {
 ## Empuje de predicados sobre la columna `bbox`
 
 ```sql
+--| label: query-filtro-bbox
 SELECT count(*) FROM 'edificios.parquet'
 WHERE bbox.xmin <= -74.0775 AND bbox.xmax >= -74.0925      -- se evalúa contra min/max del pie
   AND bbox.ymin <=   4.6455 AND bbox.ymax >=   4.6295
@@ -378,6 +382,7 @@ WHERE bbox.xmin <= -74.0775 AND bbox.xmax >= -74.0925      -- se evalúa contra 
 ::: {.column width="40%"}
 ::: {style="font-size: 0.72em;"}
 ```sql
+--| label: export-orden-hilbert
 COPY (SELECT * FROM edificios
       ORDER BY ST_Hilbert(geometry,
         ST_Extent(ST_MakeEnvelope(

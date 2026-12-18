@@ -12,9 +12,16 @@ datos_taller/*
 !01_slides_duckdb_geoparquet.html
 !01_slides_duckdb_geoparquet_files/
 !01_slides_duckdb_geoparquet_files/**/*.html
-!taller_en_clase.html
-!taller_estudiantes.html
+!01_taller_duckdb_geoparquet.html
+!01_taller_duckdb_geoparquet_estudiantes.html
 !01_informe_duckdb_geoparquet.html
-!articulo_cientifico.pdf
-!taller_en_clase.pdf
-!taller_estudiantes.pdf
+!01_informe_duckdb_geoparquet.pdf
+!01_taller_duckdb_geoparquet.pdf
+!01_taller_duckdb_geoparquet_estudiantes.pdf
+
+# Cuaderno que se genera desde el .qmd con `quarto convert`
+01_taller_duckdb_geoparquet.ipynb
+
+# Intérprete de VS Code para tema01_bench (aunque el .gitignore global excluya .vscode/)
+!.vscode/
+!.vscode/settings.json

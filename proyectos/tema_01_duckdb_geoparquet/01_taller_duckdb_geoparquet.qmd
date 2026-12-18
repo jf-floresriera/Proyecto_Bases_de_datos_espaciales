@@ -22,6 +22,8 @@ bibliography: references.bib
 csl: apa.csl
 jupyter: python3
 lang: es
+filters:
+  - filtro_quarto.lua
 ---
 
 ## Propósito y resultados de aprendizaje
@@ -68,7 +70,7 @@ El equipo expositor conduce cada momento con *live coding*; la cohorte ejecuta l
 Cada momento cierra con tres bloques fijos:
 
 * **Resultado esperado.** Lo que debe aparecer en pantalla al ejecutar las celdas. Se rotula su origen: *medido* (salida real de DuckDB 1.4.4 sobre el archivo del Plan B, obtenida al preparar este taller), *referencia del equipo* (valor medido por el equipo en el estudio completo de 2,28 M de edificios, que se muestra para dar el orden de magnitud) o *completo con su equipo* (depende de la máquina y de la red de cada participante; no se inventa).
-* **Preguntas reflexivas.** Para el diálogo con la cohorte, con una respuesta orientadora.
+* **Preguntas reflexivas.** Para el diálogo con la cohorte[, con una respuesta orientadora]{.content-hidden when-meta="estudiantes"}.
 * **Figura de apoyo.** Cuando existe, la gráfica del informe que resume el mismo fenómeno.
 
 Las tablas de salida de DuckDB se reproducen sin su fila de tipos de datos (`varchar`, `int64`) para que quepan en pantalla.
@@ -76,19 +78,52 @@ Las tablas de salida de DuckDB se reproducen sin su fila de tipos de datos (`var
 ::: {.callout-note}
 ## Desde dónde se ejecuta
 
-Todas las rutas relativas (`datos_taller/...`) parten de la carpeta `proyectos/tema_01_duckdb_geoparquet/` del repositorio, que es la que contiene `datos_taller/` y `resultados/`. En Jupyter Lab se abre el cuaderno en esa carpeta; en la terminal integrada de Visual Studio Code se ejecuta `cd proyectos/tema_01_duckdb_geoparquet` antes de lanzar Python.
+Todas las rutas relativas (`datos_taller/...`) parten de la carpeta `proyectos/tema_01_duckdb_geoparquet/` del repositorio, que es la que contiene `datos_taller/` y `resultados/`. En Jupyter Lab se abre el cuaderno en esa carpeta; en la terminal integrada de Visual Studio Code se entra primero en ella con `cd`. El `README.md` de la carpeta resume todos los comandos.
 :::
 
 ## Momento 0: verificación del entorno
 
-Se trabaja en el entorno contenerizado del curso descrito en el capítulo de despliegue Docker: el servicio `analisis-geo` (Jupyter Lab o la terminal integrada de Visual Studio Code) y el servicio `db-postgis` con la base `sig_db_unal`. Desde la terminal integrada de Visual Studio Code, en la carpeta del repositorio:
+::: {.callout-important}
+## Dos entornos, dos propósitos
+
+Las celdas interactivas de este taller están diseñadas para el **entorno contenerizado del curso**. El script `05_figuras_taller.py` del Momento E se ejecuta en el **banco de pruebas del equipo**. No son intercambiables: `divpol.municipios`, que se usa en el Momento D, solo existe en la base `sig_db_unal` del curso.
+
+* **Celdas de los momentos 0 a E.** Corren en `contenedor_sig_unal` (servicio `analisis-geo`) y usan la base `sig_db_unal` de `contenedor_postgis_unal` (servicio `db-postgis`). Se levantan desde la carpeta del entorno del curso.
+* **`05_figuras_taller.py` y los demás scripts del informe.** Corren en `tema01_bench`, cuya base interna es `bench` (el script 05 no la usa). Se levanta desde la carpeta `tema_01_duckdb_geoparquet` de este repositorio.
+:::
+
+Se trabaja en el entorno descrito en el capítulo de despliegue Docker del curso. Su carpeta, la que contiene el `docker-compose.yml` con los servicios `analisis-geo` y `db-postgis`, se monta en `/home/rstudio/work`; por eso este repositorio debe estar clonado **dentro** de ella. Desde la terminal integrada de Visual Studio Code, en la carpeta del entorno del curso (no en la raíz de este repositorio, cuyo `docker-compose.yml` levanta otros servicios):
 
 ```bash
+#| label: docker-levantar-entorno-curso
 docker compose up -d
 docker compose ps
 ```
 
-Ambos servicios deben figurar en estado `running`. Las celdas siguientes se ejecutan en Python dentro del contenedor `analisis-geo` (por ejemplo, desde Jupyter Lab en `http://localhost:8889`).
+Ambos servicios deben figurar en estado `running`. Las celdas siguientes se ejecutan en Python dentro de `analisis-geo`, desde Jupyter Lab o desde Visual Studio Code.
+
+### Acceso a Jupyter Lab
+
+Jupyter Lab corre en `analisis-geo` y arranca con el contenedor. Escucha en el puerto 8888 del contenedor, publicado en el equipo como `http://localhost:8889`, y parte de `/home/rstudio/work`. El cuaderno se genera una sola vez a partir de este documento:
+
+```bash
+#| label: docker-generar-cuaderno
+docker exec -w /home/rstudio/work/bde-proyecto-final-group-1/proyectos/tema_01_duckdb_geoparquet contenedor_sig_unal quarto convert 01_taller_duckdb_geoparquet.qmd
+```
+
+1. Se abre `http://localhost:8889` y se escribe el token pedagógico del curso, `geomatica2025`.
+2. En el explorador de archivos se entra a `bde-proyecto-final-group-1/proyectos/tema_01_duckdb_geoparquet/` y se abre `01_taller_duckdb_geoparquet.ipynb`.
+
+Si la página no responde, se inicia el servicio a mano:
+
+```bash
+#| label: docker-iniciar-jupyter
+docker exec -d contenedor_sig_unal jupyter lab --ip=0.0.0.0 --port=8888 --no-browser --allow-root --ServerApp.token=geomatica2025
+```
+
+Si el token no es aceptado, `docker exec contenedor_sig_unal jupyter server list` muestra el que está en uso.
+
+### Verificación de versiones y conexión
 
 ```{python}
 #| label: setup-verificar-entorno
@@ -163,8 +198,8 @@ PostGIS ('3.6.1', 'sig_db_unal')
 ::: {.callout-tip}
 ## Preguntas reflexivas del momento 0
 
-1. ¿Por qué `duckdb.connect()` no necesita host, puerto ni contraseña, y `psycopg2.connect("")` sí? *Respuesta orientadora:* DuckDB corre dentro del proceso de Python (arquitectura *in-process*); PostgreSQL es un servidor aparte al que se llega por una conexión TCP autenticada.
-2. ¿Qué se gana con fijar la versión de DuckDB y de Overture? *Respuesta orientadora:* reproducibilidad: sin versiones fijas, dos ejecuciones del mismo código pueden dar conteos o planes distintos.
+1. ¿Por qué `duckdb.connect()` no necesita host, puerto ni contraseña, y `psycopg2.connect("")` sí? [*Respuesta orientadora:* DuckDB corre dentro del proceso de Python (arquitectura *in-process*); PostgreSQL es un servidor aparte al que se llega por una conexión TCP autenticada.]{.content-hidden when-meta="estudiantes"}
+2. ¿Qué se gana con fijar la versión de DuckDB y de Overture? [*Respuesta orientadora:* reproducibilidad: sin versiones fijas, dos ejecuciones del mismo código pueden dar conteos o planes distintos.]{.content-hidden when-meta="estudiantes"}
 :::
 
 ## Momento A: GeoParquet en la nube
@@ -347,9 +382,9 @@ Control con el mismo contenido en orden pseudoaleatorio (`ORDER BY hash(id)`, *m
 ::: {.callout-tip}
 ## Preguntas reflexivas del momento A
 
-1. Si todos los grupos de filas de un archivo cubren toda la zona, ¿cuántos grupos descarta el filtro `bbox`? *Respuesta orientadora:* ninguno; el empuje de predicados existe pero no encuentra qué descartar. Por eso se ordena por Hilbert antes de escribir.
-2. ¿Por qué el archivo ordenado también pesa menos? *Respuesta orientadora:* los vecinos en el mapa tienen coordenadas parecidas; los valores parecidos quedan contiguos en cada columna y la compresión (ZSTD, diccionarios) los codifica mejor.
-3. ¿Qué cambia si la zona del taller fuera todo el país? *Respuesta orientadora:* el mismo filtro leería más grupos; la ventaja relativa depende de qué fracción del archivo toca la ventana, no del tamaño total.
+1. Si todos los grupos de filas de un archivo cubren toda la zona, ¿cuántos grupos descarta el filtro `bbox`? [*Respuesta orientadora:* ninguno; el empuje de predicados existe pero no encuentra qué descartar. Por eso se ordena por Hilbert antes de escribir.]{.content-hidden when-meta="estudiantes"}
+2. ¿Por qué el archivo ordenado también pesa menos? [*Respuesta orientadora:* los vecinos en el mapa tienen coordenadas parecidas; los valores parecidos quedan contiguos en cada columna y la compresión (ZSTD, diccionarios) los codifica mejor.]{.content-hidden when-meta="estudiantes"}
+3. ¿Qué cambia si la zona del taller fuera todo el país? [*Respuesta orientadora:* el mismo filtro leería más grupos; la ventaja relativa depende de qué fracción del archivo toca la ventana, no del tamaño total.]{.content-hidden when-meta="estudiantes"}
 :::
 
 ## Momento B: ingesta en PostGIS
@@ -466,9 +501,9 @@ Para los 117 895 edificios del taller se midieron (dentro del contenedor, equipo
 ::: {.callout-tip}
 ## Preguntas reflexivas del momento B
 
-1. ¿Por qué se carga con `COPY` y no con miles de `INSERT`? *Respuesta orientadora:* `COPY` evita el análisis y la planificación de cada sentencia y escribe en lote; es el camino de ingesta masiva de PostgreSQL.
-2. ¿Qué tienen que hacer DuckDB y GeoParquet que PostGIS sí necesita aquí? *Respuesta orientadora:* nada de esta etapa: DuckDB consulta el archivo tal como se publica; PostGIS necesita ingesta, índice y estadísticas antes de la primera consulta.
-3. ¿Qué se pierde al elegir solo GeoParquet? *Respuesta orientadora:* edición concurrente, integridad referencial, permisos y transacciones: lo propio del sistema de registro.
+1. ¿Por qué se carga con `COPY` y no con miles de `INSERT`? [*Respuesta orientadora:* `COPY` evita el análisis y la planificación de cada sentencia y escribe en lote; es el camino de ingesta masiva de PostgreSQL.]{.content-hidden when-meta="estudiantes"}
+2. ¿Qué tienen que hacer DuckDB y GeoParquet que PostGIS sí necesita aquí? [*Respuesta orientadora:* nada de esta etapa: DuckDB consulta el archivo tal como se publica; PostGIS necesita ingesta, índice y estadísticas antes de la primera consulta.]{.content-hidden when-meta="estudiantes"}
+3. ¿Qué se pierde al elegir solo GeoParquet? [*Respuesta orientadora:* edición concurrente, integridad referencial, permisos y transacciones: lo propio del sistema de registro.]{.content-hidden when-meta="estudiantes"}
 :::
 
 ## Momento C: mismo SQL, dos motores
@@ -497,7 +532,7 @@ WHERE ST_Intersects(geom, ST_MakeEnvelope(%s, %s, %s, %s, 4326))
 
 
 def ventana_duckdb():
-    return con.execute(SQL_DUCKDB, PARAM_DUCKDB).fetchone()[0]
+    return con.execute(SQL_DUCKDB, PARAM_DUCKDB).fetchall()[0][0]
 
 
 def ventana_postgis():
@@ -667,10 +702,10 @@ Lo que se debe observar: el índice GiST devuelve 13 221 candidatos por intersec
 ::: {.callout-tip}
 ## Preguntas reflexivas del momento C
 
-1. En la ventana pequeña los dos motores empatan; en la agregación, no. ¿Por qué? *Respuesta orientadora:* la ventana pequeña toca pocas filas y ambos tienen un índice o una poda que las encuentra; la agregación recorre todo y PostGIS lee filas completas con su geometría aunque la consulta solo use `clase` y `height`, mientras DuckDB lee dos columnas.
-2. ¿Qué pasaría con el tiempo de DuckDB si se quita la condición sobre `bbox` y queda solo `ST_Intersects`? *Respuesta orientadora:* sube (en el control, de 4,4 a 19,1 ms): sin el prefiltro numérico hay que decodificar todas las geometrías.
-3. ¿Es válido comparar los tiempos si los conteos no coinciden? *Respuesta orientadora:* no; sin consultas equivalentes la comparación no tiene validez. Por eso existe la aserción.
-4. ¿La mediana de cinco ejecuciones con caché caliente representa el primer uso del día? *Respuesta orientadora:* no; representa el régimen de trabajo repetido. Hay que declararlo como limitación.
+1. En la ventana pequeña los dos motores empatan; en la agregación, no. ¿Por qué? [*Respuesta orientadora:* la ventana pequeña toca pocas filas y ambos tienen un índice o una poda que las encuentra; la agregación recorre todo y PostGIS lee filas completas con su geometría aunque la consulta solo use `clase` y `height`, mientras DuckDB lee dos columnas.]{.content-hidden when-meta="estudiantes"}
+2. ¿Qué pasaría con el tiempo de DuckDB si se quita la condición sobre `bbox` y queda solo `ST_Intersects`? [*Respuesta orientadora:* sube (en el control, de 4,4 a 19,1 ms): sin el prefiltro numérico hay que decodificar todas las geometrías.]{.content-hidden when-meta="estudiantes"}
+3. ¿Es válido comparar los tiempos si los conteos no coinciden? [*Respuesta orientadora:* no; sin consultas equivalentes la comparación no tiene validez. Por eso existe la aserción.]{.content-hidden when-meta="estudiantes"}
+4. ¿La mediana de cinco ejecuciones con caché caliente representa el primer uso del día? [*Respuesta orientadora:* no; representa el régimen de trabajo repetido. Hay que declararlo como limitación.]{.content-hidden when-meta="estudiantes"}
 :::
 
 ## Momento D: PostGIS registra, DuckDB analiza
@@ -720,6 +755,12 @@ con.sql("SELECT decode(key) AS clave FROM parquet_kv_metadata('datos_taller/resu
 
 Los archivos `edificios_zona.parquet` y `resumen_municipal.parquet` se abren en QGIS arrastrándolos al mapa (QGIS 3.32 o posterior lee GeoParquet). Con un mapa base (*XYZ Tiles → OpenStreetMap*) se comprueba que los edificios caen sobre Teusaquillo y Chapinero.
 
+::: {.callout-note}
+## Por qué QGIS y cómo hacerlo en GeoLibre
+
+La validación usa QGIS Desktop porque es el cliente SIG habitual de la cohorte, abre el archivo local sin red y, además, se conecta a PostGIS: en el mismo proyecto se contrasta `tema01.edificios` con su versión GeoParquet. La vista equivalente sin instalar nada es **GeoLibre** [@wu2026geolibre]: en `https://viewer.geolibre.app` se arrastra `resumen_municipal.parquet` al mapa o se agrega con *Add Data → GeoParquet Layer*. El navegador lee el archivo con DuckDB-WASM, sin servidor propio, es decir, con el mismo motor de este taller. Esa vía requiere internet para cargar la aplicación y la extensión espacial. Conviene empezar por `resumen_municipal.parquet`, que tiene una sola fila; `edificios_zona.parquet` exige más memoria al navegador.
+:::
+
 ::: {.callout-important appearance="simple"}
 ## Resultado esperado del momento D
 
@@ -736,9 +777,9 @@ En QGIS, los edificios deben dibujarse sobre Teusaquillo y Chapinero.
 ::: {.callout-tip}
 ## Preguntas reflexivas del momento D
 
-1. ¿Por qué la conexión `ATTACH` se abre en modo de solo lectura? *Respuesta orientadora:* para respetar la división del trabajo: PostGIS es el dueño de los datos y sus reglas; DuckDB solo los analiza.
-2. ¿Por qué se asigna cada edificio a un municipio con su centroide y no con `ST_Intersects` de la geometría completa? *Respuesta orientadora:* un edificio que cruce un límite se contaría dos veces; el centroide es un único punto y lo asigna a un solo municipio.
-3. ¿Qué ventaja tiene publicar el resultado como GeoParquet? *Respuesta orientadora:* cualquier herramienta (QGIS, DuckDB, Python) lo abre sin ingesta, con su sistema de referencia declarado en los metadatos.
+1. ¿Por qué la conexión `ATTACH` se abre en modo de solo lectura? [*Respuesta orientadora:* para respetar la división del trabajo: PostGIS es el dueño de los datos y sus reglas; DuckDB solo los analiza.]{.content-hidden when-meta="estudiantes"}
+2. ¿Por qué se asigna cada edificio a un municipio con su centroide y no con `ST_Intersects` de la geometría completa? [*Respuesta orientadora:* un edificio que cruce un límite se contaría dos veces; el centroide es un único punto y lo asigna a un solo municipio.]{.content-hidden when-meta="estudiantes"}
+3. ¿Qué ventaja tiene publicar el resultado como GeoParquet? [*Respuesta orientadora:* cualquier herramienta (QGIS, DuckDB, Python) lo abre sin ingesta, con su sistema de referencia declarado en los metadatos.]{.content-hidden when-meta="estudiantes"}
 :::
 
 ## Momento E: hoja de resultados y cierre {#sec-hoja-resultados}
@@ -767,9 +808,11 @@ Los valores *medidos* se obtuvieron ejecutando las celdas con DuckDB 1.4.4 sobre
 Cada participante reconstruye las figuras del taller con su propio archivo. El script usa solo el núcleo de DuckDB (lector de Parquet), Shapely y pyproj, así que funciona sin red y sin la extensión `spatial`:
 
 1. Anote sus tiempos de las consultas 1 y 2 en la columna `propio` de `hoja_resultados.csv`.
-2. Ejecute el script:
+2. Ejecute el script en el banco de pruebas del equipo (`tema01_bench`), no en el entorno del curso. Desde `proyectos/tema_01_duckdb_geoparquet/`:
 
 ```bash
+#| label: docker-figuras-taller
+docker compose up -d --build
 docker exec tema01_bench python scripts/05_figuras_taller.py
 ```
 
@@ -790,9 +833,9 @@ Los tamaños que imprime el script (11,8 MB ordenado y 16,6 MB desordenado con D
 ::: {.callout-tip}
 ## Preguntas reflexivas del cierre
 
-1. ¿Cuál fue la diferencia más grande entre su hoja y la referencia, y a qué la atribuye (equipo, red, caché, emulación)? *Respuesta orientadora:* los tiempos absolutos cambian con la máquina; lo que debe mantenerse es el orden relativo entre motores y los conteos.
-2. Con una ventana mucho mayor que la de la Ciudad Universitaria, ¿qué esperaría? *Respuesta orientadora:* que DuckDB gane con claridad, como en la ventana del 50 % del estudio completo (298 ms frente a 478 ms).
-3. ¿Qué experimento añadiría para decidir entre PostGIS y GeoParquet en su propia entidad? *Respuesta orientadora:* medir sus consultas reales con sus datos, con el mismo protocolo: equivalencia de resultados, calentamiento, repeticiones y plan de ejecución.
+1. ¿Cuál fue la diferencia más grande entre su hoja y la referencia, y a qué la atribuye (equipo, red, caché, emulación)? [*Respuesta orientadora:* los tiempos absolutos cambian con la máquina; lo que debe mantenerse es el orden relativo entre motores y los conteos.]{.content-hidden when-meta="estudiantes"}
+2. Con una ventana mucho mayor que la de la Ciudad Universitaria, ¿qué esperaría? [*Respuesta orientadora:* que DuckDB gane con claridad, como en la ventana del 50 % del estudio completo (298 ms frente a 478 ms).]{.content-hidden when-meta="estudiantes"}
+3. ¿Qué experimento añadiría para decidir entre PostGIS y GeoParquet en su propia entidad? [*Respuesta orientadora:* medir sus consultas reales con sus datos, con el mismo protocolo: equivalencia de resultados, calentamiento, repeticiones y plan de ejecución.]{.content-hidden when-meta="estudiantes"}
 :::
 
 ### Cierre con el estudio completo

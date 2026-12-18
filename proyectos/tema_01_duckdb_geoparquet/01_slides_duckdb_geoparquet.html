@@ -6,18 +6,18 @@
 <script src="01_slides_duckdb_geoparquet_files/libs/quarto-html/tippy.umd.min.js"></script>
 <link href="01_slides_duckdb_geoparquet_files/libs/quarto-html/tippy.css" rel="stylesheet">
 <link href="01_slides_duckdb_geoparquet_files/libs/quarto-html/light-border.css" rel="stylesheet">
-<link href="01_slides_duckdb_geoparquet_files/libs/quarto-html/quarto-syntax-highlighting-bf27225e3a48a9273f3daa8f8e829971.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<link href="01_slides_duckdb_geoparquet_files/libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" id="quarto-text-highlighting-styles">
 <script src="01_slides_duckdb_geoparquet_files/libs/quarto-contrib/glightbox/glightbox.min.js"></script>
 <link href="01_slides_duckdb_geoparquet_files/libs/quarto-contrib/glightbox/glightbox.min.css" rel="stylesheet">
 <link href="01_slides_duckdb_geoparquet_files/libs/quarto-contrib/glightbox/lightbox.css" rel="stylesheet"><meta charset="utf-8">
-  <meta name="generator" content="quarto-1.10.19">
+  <meta name="generator" content="quarto-1.11.9">
 
   <meta name="author" content="Jesús Enrique Flores Riera y Raúl Andrés Posada Maldonado">
-  <meta name="dcterms.date" content="2026-12-14">
+  <meta name="dcterms.date" content="2026-12-18">
   <title>DuckDB espacial y GeoParquet</title>
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, minimal-ui">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <link rel="stylesheet" href="01_slides_duckdb_geoparquet_files/libs/revealjs/dist/reset.css">
   <link rel="stylesheet" href="01_slides_duckdb_geoparquet_files/libs/revealjs/dist/reveal.css">
   <style>
@@ -125,7 +125,7 @@
     div.csl-indent {
       margin-left: 2em;
     }  </style>
-  <link rel="stylesheet" href="01_slides_duckdb_geoparquet_files/libs/revealjs/dist/theme/quarto-2740581606dc327e82f18f789b69d8a0.css">
+  <link rel="stylesheet" href="01_slides_duckdb_geoparquet_files/libs/revealjs/dist/theme/quarto-00ad5a49dff614330cd349bcec985ec3.css">
   <link href="01_slides_duckdb_geoparquet_files/libs/revealjs/plugin/quarto-line-highlight/line-highlight.css" rel="stylesheet">
   <link href="01_slides_duckdb_geoparquet_files/libs/revealjs/plugin/reveal-menu/menu.css" rel="stylesheet">
   <link href="01_slides_duckdb_geoparquet_files/libs/revealjs/plugin/reveal-menu/quarto-menu.css" rel="stylesheet">
@@ -276,9 +276,9 @@ Jesús Enrique Flores Riera y Raúl Andrés Posada Maldonado
 </div>
 </div>
 
-  <p class="date">2026-12-14</p>
+  <p class="date">2026-12-18</p>
 </section><section id="TOC">
-<nav role="doc-toc"> 
+<nav role="doc-toc" aria-labelledby="toc-title">
 <h2 id="toc-title">Tabla de contenidos</h2>
 <ul>
 <li>Introducción y planteamiento del problema</li>
@@ -788,9 +788,9 @@ V_{\text{filas}} \approx \sum_{j=1}^{m} b_j
 </ul>
 </div></div>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode numberSource sql number-lines code-with-copy"><code class="sourceCode sql"><span id="cb1-1"><a href="" aria-label="1"></a><span class="kw">SELECT</span> clase, <span class="fu">count</span>(<span class="op">*</span>)</span>
-<span id="cb1-2"><a href="" aria-label="2"></a><span class="kw">FROM</span> <span class="st">'s3://overturemaps-us-west-2/release/2026-11-18.0/theme=buildings/type=building/*.parquet'</span></span>
-<span id="cb1-3"><a href="" aria-label="3"></a><span class="kw">GROUP</span> <span class="kw">BY</span> clase;</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="query-agregacion-s3"><pre class="sourceCode numberSource sql number-lines code-with-copy"><code class="sourceCode sql"><span id="query-agregacion-s3-1"><a href="#query-agregacion-s3-1" aria-label="1"></a><span class="kw">SELECT</span> clase, <span class="fu">count</span>(<span class="op">*</span>)</span>
+<span id="query-agregacion-s3-2"><a href="#query-agregacion-s3-2" aria-label="2"></a><span class="kw">FROM</span> <span class="st">'s3://overturemaps-us-west-2/release/2026-11-18.0/theme=buildings/type=building/*.parquet'</span></span>
+<span id="query-agregacion-s3-3"><a href="#query-agregacion-s3-3" aria-label="3"></a><span class="kw">GROUP</span> <span class="kw">BY</span> clase;</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
 <aside class="notes">
 <ul>
 <li>Contrastar con PostGIS: aquí no hay ingesta previa; el archivo es la base de datos.</li>
@@ -967,10 +967,10 @@ V_{\text{filas}} \approx \sum_{j=1}^{m} b_j
 </section>
 <section class="slide level2">
 <h2>Empuje de predicados sobre la columna <code>bbox</code></h2>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode numberSource sql number-lines code-with-copy"><code class="sourceCode sql"><span id="cb2-1"><a href="" aria-label="1"></a><span class="kw">SELECT</span> <span class="fu">count</span>(<span class="op">*</span>) <span class="kw">FROM</span> <span class="st">'edificios.parquet'</span></span>
-<span id="cb2-2"><a href="" aria-label="2"></a><span class="kw">WHERE</span> bbox.xmin <span class="op">&lt;=</span> <span class="op">-</span><span class="fl">74.0775</span> <span class="kw">AND</span> bbox.xmax <span class="op">&gt;=</span> <span class="op">-</span><span class="fl">74.0925</span>      <span class="co">-- se evalúa contra min/max del pie</span></span>
-<span id="cb2-3"><a href="" aria-label="3"></a>  <span class="kw">AND</span> bbox.ymin <span class="op">&lt;=</span>   <span class="fl">4.6455</span> <span class="kw">AND</span> bbox.ymax <span class="op">&gt;=</span>   <span class="fl">4.6295</span></span>
-<span id="cb2-4"><a href="" aria-label="4"></a>  <span class="kw">AND</span> ST_Intersects(geometry, ST_MakeEnvelope(<span class="op">-</span><span class="fl">74.0925</span>, <span class="fl">4.6295</span>, <span class="op">-</span><span class="fl">74.0775</span>, <span class="fl">4.6455</span>));</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="query-filtro-bbox"><pre class="sourceCode numberSource sql number-lines code-with-copy"><code class="sourceCode sql"><span id="query-filtro-bbox-1"><a href="#query-filtro-bbox-1" aria-label="1"></a><span class="kw">SELECT</span> <span class="fu">count</span>(<span class="op">*</span>) <span class="kw">FROM</span> <span class="st">'edificios.parquet'</span></span>
+<span id="query-filtro-bbox-2"><a href="#query-filtro-bbox-2" aria-label="2"></a><span class="kw">WHERE</span> bbox.xmin <span class="op">&lt;=</span> <span class="op">-</span><span class="fl">74.0775</span> <span class="kw">AND</span> bbox.xmax <span class="op">&gt;=</span> <span class="op">-</span><span class="fl">74.0925</span>      <span class="co">-- se evalúa contra min/max del pie</span></span>
+<span id="query-filtro-bbox-3"><a href="#query-filtro-bbox-3" aria-label="3"></a>  <span class="kw">AND</span> bbox.ymin <span class="op">&lt;=</span>   <span class="fl">4.6455</span> <span class="kw">AND</span> bbox.ymax <span class="op">&gt;=</span>   <span class="fl">4.6295</span></span>
+<span id="query-filtro-bbox-4"><a href="#query-filtro-bbox-4" aria-label="4"></a>  <span class="kw">AND</span> ST_Intersects(geometry, ST_MakeEnvelope(<span class="op">-</span><span class="fl">74.0925</span>, <span class="fl">4.6295</span>, <span class="op">-</span><span class="fl">74.0775</span>, <span class="fl">4.6455</span>));</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
 <div style="font-size: 0.74em; line-height: 1.26;">
 <ul>
 <li>Si el rango <code>[min, max]</code> de un grupo no toca la ventana, <strong>el grupo no se lee</strong>: ni se descomprime ni se descarga.</li>
@@ -1012,13 +1012,13 @@ V_{\text{filas}} \approx \sum_{j=1}^{m} b_j
 <div class="columns">
 <div class="column" style="width:40%;">
 <div style="font-size: 0.72em;">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3"><pre class="sourceCode numberSource sql number-lines code-with-copy"><code class="sourceCode sql"><span id="cb3-1"><a href="" aria-label="1"></a><span class="kw">COPY</span> (<span class="kw">SELECT</span> <span class="op">*</span> <span class="kw">FROM</span> edificios</span>
-<span id="cb3-2"><a href="" aria-label="2"></a>      <span class="kw">ORDER</span> <span class="kw">BY</span> ST_Hilbert(geometry,</span>
-<span id="cb3-3"><a href="" aria-label="3"></a>        ST_Extent(ST_MakeEnvelope(</span>
-<span id="cb3-4"><a href="" aria-label="4"></a>          <span class="op">-</span><span class="fl">74.23</span>, <span class="fl">4.47</span>, <span class="op">-</span><span class="fl">73.99</span>, <span class="fl">4.83</span>))))</span>
-<span id="cb3-5"><a href="" aria-label="5"></a><span class="kw">TO</span> <span class="st">'edificios_hilbert.parquet'</span></span>
-<span id="cb3-6"><a href="" aria-label="6"></a>  (FORMAT parquet,</span>
-<span id="cb3-7"><a href="" aria-label="7"></a>   ROW_GROUP_SIZE <span class="dv">50000</span>);</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="export-orden-hilbert"><pre class="sourceCode numberSource sql number-lines code-with-copy"><code class="sourceCode sql"><span id="export-orden-hilbert-1"><a href="#export-orden-hilbert-1" aria-label="1"></a><span class="kw">COPY</span> (<span class="kw">SELECT</span> <span class="op">*</span> <span class="kw">FROM</span> edificios</span>
+<span id="export-orden-hilbert-2"><a href="#export-orden-hilbert-2" aria-label="2"></a>      <span class="kw">ORDER</span> <span class="kw">BY</span> ST_Hilbert(geometry,</span>
+<span id="export-orden-hilbert-3"><a href="#export-orden-hilbert-3" aria-label="3"></a>        ST_Extent(ST_MakeEnvelope(</span>
+<span id="export-orden-hilbert-4"><a href="#export-orden-hilbert-4" aria-label="4"></a>          <span class="op">-</span><span class="fl">74.23</span>, <span class="fl">4.47</span>, <span class="op">-</span><span class="fl">73.99</span>, <span class="fl">4.83</span>))))</span>
+<span id="export-orden-hilbert-5"><a href="#export-orden-hilbert-5" aria-label="5"></a><span class="kw">TO</span> <span class="st">'edificios_hilbert.parquet'</span></span>
+<span id="export-orden-hilbert-6"><a href="#export-orden-hilbert-6" aria-label="6"></a>  (FORMAT parquet,</span>
+<span id="export-orden-hilbert-7"><a href="#export-orden-hilbert-7" aria-label="7"></a>   ROW_GROUP_SIZE <span class="dv">50000</span>);</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 </div><div class="column" style="width:60%;">
 <div style="font-size: 0.6em; line-height: 1.16;">
@@ -2302,7 +2302,7 @@ Wu, Q. (2026). <em>GeoLibre: A Lightweight, Cloud-Native GIS Platform for Visual
 'autoAnimateDuration': 1,
 'autoAnimateUnmatched': true,
 'jumpToSlide': true,
-'menu': {"side":"left","useTextContentForMissingTitles":true,"markers":false,"loadIcons":false,"custom":[{"title":"Tools","icon":"<i class=\"fas fa-gear\"></i>","content":"<ul class=\"slide-menu-items\">\n<li class=\"slide-tool-item active\" data-item=\"0\"><a href=\"#\" onclick=\"RevealMenuToolHandlers.fullscreen(event)\"><kbd>f</kbd> Fullscreen</a></li>\n<li class=\"slide-tool-item\" data-item=\"1\"><a href=\"#\" onclick=\"RevealMenuToolHandlers.speakerMode(event)\"><kbd>s</kbd> Speaker View</a></li>\n<li class=\"slide-tool-item\" data-item=\"2\"><a href=\"#\" onclick=\"RevealMenuToolHandlers.overview(event)\"><kbd>o</kbd> Slide Overview</a></li>\n<li class=\"slide-tool-item\" data-item=\"3\"><a href=\"#\" onclick=\"RevealMenuToolHandlers.togglePdfExport(event)\"><kbd>e</kbd> PDF Export Mode</a></li>\n<li class=\"slide-tool-item\" data-item=\"4\"><a href=\"#\" onclick=\"RevealMenuToolHandlers.toggleScrollView(event)\"><kbd>r</kbd> Scroll View Mode</a></li>\n<li class=\"slide-tool-item\" data-item=\"5\"><a href=\"#\" onclick=\"RevealMenuToolHandlers.toggleChalkboard(event)\"><kbd>b</kbd> Toggle Chalkboard</a></li>\n<li class=\"slide-tool-item\" data-item=\"6\"><a href=\"#\" onclick=\"RevealMenuToolHandlers.toggleNotesCanvas(event)\"><kbd>c</kbd> Toggle Notes Canvas</a></li>\n<li class=\"slide-tool-item\" data-item=\"7\"><a href=\"#\" onclick=\"RevealMenuToolHandlers.downloadDrawings(event)\"><kbd>d</kbd> Download Drawings</a></li>\n<li class=\"slide-tool-item\" data-item=\"8\"><a href=\"#\" onclick=\"RevealMenuToolHandlers.keyboardHelp(event)\"><kbd>?</kbd> Keyboard Help</a></li>\n</ul>"}],"openButton":true},
+'menu': {"side":"left","useTextContentForMissingTitles":true,"markers":false,"loadIcons":false,"custom":[{"title":"Tools","icon":"\u003ci class=\"fas fa-gear\">\u003c/i>","content":"\u003cul class=\"slide-menu-items\">\n\u003cli class=\"slide-tool-item active\" data-item=\"0\">\u003ca href=\"#\" onclick=\"RevealMenuToolHandlers.fullscreen(event)\">\u003ckbd>f\u003c/kbd> Fullscreen\u003c/a>\u003c/li>\n\u003cli class=\"slide-tool-item\" data-item=\"1\">\u003ca href=\"#\" onclick=\"RevealMenuToolHandlers.speakerMode(event)\">\u003ckbd>s\u003c/kbd> Speaker View\u003c/a>\u003c/li>\n\u003cli class=\"slide-tool-item\" data-item=\"2\">\u003ca href=\"#\" onclick=\"RevealMenuToolHandlers.overview(event)\">\u003ckbd>o\u003c/kbd> Slide Overview\u003c/a>\u003c/li>\n\u003cli class=\"slide-tool-item\" data-item=\"3\">\u003ca href=\"#\" onclick=\"RevealMenuToolHandlers.togglePdfExport(event)\">\u003ckbd>e\u003c/kbd> PDF Export Mode\u003c/a>\u003c/li>\n\u003cli class=\"slide-tool-item\" data-item=\"4\">\u003ca href=\"#\" onclick=\"RevealMenuToolHandlers.toggleScrollView(event)\">\u003ckbd>r\u003c/kbd> Scroll View Mode\u003c/a>\u003c/li>\n\u003cli class=\"slide-tool-item\" data-item=\"5\">\u003ca href=\"#\" onclick=\"RevealMenuToolHandlers.toggleChalkboard(event)\">\u003ckbd>b\u003c/kbd> Toggle Chalkboard\u003c/a>\u003c/li>\n\u003cli class=\"slide-tool-item\" data-item=\"6\">\u003ca href=\"#\" onclick=\"RevealMenuToolHandlers.toggleNotesCanvas(event)\">\u003ckbd>c\u003c/kbd> Toggle Notes Canvas\u003c/a>\u003c/li>\n\u003cli class=\"slide-tool-item\" data-item=\"7\">\u003ca href=\"#\" onclick=\"RevealMenuToolHandlers.downloadDrawings(event)\">\u003ckbd>d\u003c/kbd> Download Drawings\u003c/a>\u003c/li>\n\u003cli class=\"slide-tool-item\" data-item=\"8\">\u003ca href=\"#\" onclick=\"RevealMenuToolHandlers.keyboardHelp(event)\">\u003ckbd>?\u003c/kbd> Keyboard Help\u003c/a>\u003c/li>\n\u003c/ul>"}],"openButton":true,"openButtonLabel":"Slide menu"},
 'chalkboard': {"buttons":true},
 'smaller': false,
  
@@ -2558,7 +2558,8 @@ Wu, Q. (2026). <em>GeoLibre: A Lightweight, Cloud-Native GIS Platform for Visual
               return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
           }
           // Inspect non-navigation links and adorn them if external
-         var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+          window.quartoDecorateExternalLinks = function (root) {
+         var links = (root || window.document).querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
           for (var i=0; i<links.length; i++) {
             const link = links[i];
             if (!isInternal(link.href)) {
@@ -2567,8 +2568,69 @@ Wu, Q. (2026). <em>GeoLibre: A Lightweight, Cloud-Native GIS Platform for Visual
               if (link.dataset.originalHref !== undefined) {
                 link.href = link.dataset.originalHref;
               }
+              if (!link.classList.contains('no-external-icon')) {
+              }
             }
           }
+          };
+          window.quartoDecorateExternalLinks(window.document);
+        // Esc closes the popup (WCAG 1.4.13) and focus leaving both trigger and
+        // popup closes it (WCAG 2.4.11); tippy handles neither for interactive popups.
+        const hideOnEscAndFocusOut = {
+          name: 'hideOnEscAndFocusOut',
+          defaultValue: true,
+          fn(instance) {
+            const dismiss = () => {
+              // A show scheduled by the trigger delay would otherwise reopen it
+              instance.clearDelayTimeouts();
+              instance.hide();
+            };
+            const onKeyDown = (event) => {
+              if (event.key !== 'Escape') {
+                return;
+              }
+              // Keep Esc from also reaching page handlers (e.g. reveal.js overview),
+              // except an open reveal.js slide menu, which Esc should close too.
+              // The menu handles keys only when its keyboard option is on.
+              const menuHandlesEsc = window.Reveal?.getPlugin?.('menu')?.isOpen() &&
+                window.Reveal.getConfig().menu?.keyboard !== false;
+              if (!menuHandlesEsc) {
+                event.stopPropagation();
+              }
+              if (instance.popper.contains(window.document.activeElement)) {
+                // Disabled while refocusing so the focus trigger does not reopen it
+                instance.disable();
+                instance.reference.focus();
+                instance.enable();
+              }
+              dismiss();
+            };
+            const onFocusOut = (event) => {
+              const target = event.relatedTarget;
+              if (target && !instance.reference.contains(target) &&
+                  !instance.popper.contains(target)) {
+                dismiss();
+              }
+            };
+            // On the trigger too: a click trigger (code-annotations: select) has no
+            // blur handling. Attached for the instance's lifetime so leaving the
+            // trigger also cancels a show still pending on the trigger delay.
+            instance.reference.addEventListener('focusout', onFocusOut);
+            return {
+              onShow() {
+                window.document.addEventListener('keydown', onKeyDown, true);
+                instance.popper.addEventListener('focusout', onFocusOut);
+              },
+              onHide() {
+                window.document.removeEventListener('keydown', onKeyDown, true);
+                instance.popper.removeEventListener('focusout', onFocusOut);
+              },
+              onDestroy() {
+                instance.reference.removeEventListener('focusout', onFocusOut);
+              },
+            };
+          },
+        };
         function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
           const config = {
             allowHTML: true,
@@ -2582,6 +2644,7 @@ Wu, Q. (2026). <em>GeoLibre: A Lightweight, Cloud-Native GIS Platform for Visual
             interactiveBorder: 10,
             theme: 'light-border',
             placement: 'bottom-start',
+            plugins: [hideOnEscAndFocusOut],
           };
           if (contentFn) {
             config.content = contentFn;

@@ -28,6 +28,8 @@ bibliography: references.bib
 csl: apa.csl
 link-citations: true
 jupyter: python3
+filters:
+  - filtro_quarto.lua
 ---
 
 ```{python}
@@ -443,14 +445,19 @@ El estudio es el seminario de la semana 13 del Eje 4 (paradigmas emergentes) y a
 
 El experimento completo se reproduce desde el directorio del proyecto con la terminal integrada de Visual Studio Code:
 
-```{.bash}
+```bash
+#| label: docker-reproducir-informe
 docker compose up -d --build
 docker exec tema01_bench python scripts/00_descargar_overture.py
 docker exec tema01_bench python scripts/01_preparar_datos.py
 docker exec tema01_bench python scripts/02_cargar_postgis.py
 docker exec tema01_bench python scripts/03_benchmark.py --reps 5
 docker exec tema01_bench python scripts/04_resumen_y_figuras.py
+docker exec tema01_bench python scripts/05_figuras_taller.py
+docker exec tema01_bench python scripts/06_figuras_presentacion.py
 ```
+
+Los scripts 00 a 04 producen los datos, las mediciones y las figuras de este informe; el 05 y el 06, las figuras del taller y de la presentación. El `README.md` de la carpeta detalla cada paso y el entorno en que corre.
 
 Los datos derivados (`datos/`) no se versionan por su tamaño; se regeneran con los scripts. Las mediciones (`resultados/benchmark.csv`), los planes de ejecución y las figuras sí se versionan en el repositorio del proyecto.
 
