@@ -35,7 +35,8 @@ def main() -> None:
         """,
         [XMIN, XMAX, YMIN, YMAX],
     )
-    n = con.sql(f"SELECT count(*) FROM '{SALIDA}'").fetchone()[0]
+    # DuckDB 2.0 quitó fetchone() de las relaciones, y con.execute(...).fetchone() deja la conexión ocupada
+    n = con.execute(f"SELECT count(*) FROM '{SALIDA}'").fetchall()[0][0]
     print(f"{n:,} edificios descargados en {time.perf_counter() - t0:.0f} s -> {SALIDA}")
 
 
