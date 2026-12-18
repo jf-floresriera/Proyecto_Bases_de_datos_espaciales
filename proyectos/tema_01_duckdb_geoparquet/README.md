@@ -1,4 +1,4 @@
-<img src="../../assets/readme/banner.svg" alt="Tema 01 · DuckDB espacial y GeoParquet frente a PostgreSQL/PostGIS" width="100%">
+<img src="recursos_readme/banner.svg" alt="Tema 01 · DuckDB espacial y GeoParquet frente a PostgreSQL/PostGIS" width="100%">
 
 # Tema 01 · DuckDB espacial y GeoParquet frente a PostGIS
 
@@ -21,7 +21,7 @@ El `docker-compose.yml` de la raíz del repositorio pertenece a un diseño ampli
 
 El taller oficial es `01_taller_duckdb_geoparquet.qmd`. La carpeta [`taller_final_simplificado/`](taller_final_simplificado/README.md) es una práctica corta complementaria (15 minutos, solo con DuckDB y sin Docker).
 
-<img src="../../assets/readme/divider.svg" alt="" width="100%">
+<img src="recursos_readme/divider.svg" alt="" width="100%">
 
 ## Flujo 1: reproducir el informe y las figuras
 
@@ -68,7 +68,7 @@ Para terminar, `docker compose down` detiene el contenedor.
 
 Resultados publicados que se reproducen con este flujo:
 
-<img src="../../assets/readme/resultados.svg" alt="Barras animadas: latencia y espacio de DuckDB frente a PostGIS" width="100%">
+<img src="recursos_readme/resultados.svg" alt="Barras animadas: latencia y espacio de DuckDB frente a PostGIS" width="100%">
 
 ### Usar Visual Studio Code con `tema01_bench`
 
@@ -78,7 +78,7 @@ Las bibliotecas están en `/opt/venv`, no en el Python del sistema. [`.vscode/se
 2. **File → Open Folder...** → `/tema01`. La configuración solo se aplica si se abre esta carpeta, no una superior.
 3. Si VS Code recuerda otro intérprete y aparece `No module named 'duckdb'`: **Python: Select Interpreter** → `/opt/venv/bin/python`.
 
-<img src="../../assets/readme/divider.svg" alt="" width="100%">
+<img src="recursos_readme/divider.svg" alt="" width="100%">
 
 ## Flujo 2: taller de aula
 
@@ -136,7 +136,7 @@ docker exec contenedor_sig_unal jupyter server list
 * Las figuras del Momento E se generan con `05_figuras_taller.py` en `tema01_bench` (Flujo 1). Los dos contenedores ven la misma carpeta, así que el script encuentra el archivo que escribió el taller.
 * El resultado se revisa en QGIS Desktop o, sin instalar nada, en [GeoLibre](https://viewer.geolibre.app); el Momento D explica ambas vías.
 
-<img src="../../assets/readme/divider.svg" alt="" width="100%">
+<img src="recursos_readme/divider.svg" alt="" width="100%">
 
 ## Documentos: fuente y compilado
 
