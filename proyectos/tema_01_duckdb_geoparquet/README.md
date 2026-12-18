@@ -17,6 +17,8 @@ La tabla `divpol.municipios` del Momento D solo existe en `sig_db_unal`; por eso
 
 El `docker-compose.yml` de la raíz del repositorio pertenece a un diseño ampliado que no se usó para el informe. Ninguno de los dos flujos lo necesita.
 
+El taller oficial es `01_taller_duckdb_geoparquet.qmd`. La carpeta [`taller_final_simplificado/`](taller_final_simplificado/README.md) es una práctica corta complementaria (15 minutos, solo con DuckDB y sin Docker).
+
 ## Flujo 1: reproducir el informe y las figuras
 
 Requisitos: Git, Docker con al menos 8 GB de memoria asignada, unos 2 GB libres para los datos e internet para la primera descarga.
@@ -135,7 +137,7 @@ Cada compilado conserva el nombre base de su fuente.
 | `01_taller_duckdb_geoparquet.qmd` (estudiantes, sin respuestas orientadoras) | Los mismos | `01_taller_duckdb_geoparquet_estudiantes.html`, `.pdf` |
 | `01_slides_duckdb_geoparquet.qmd` | `resultados/figuras/`, `resultados/figuras_taller/` | `.html` y `01_slides_duckdb_geoparquet_files/` |
 | `presentacion/index.html` (escrita a mano, no sale de un `.qmd`) | Figuras incrustadas | `presentacion/presentacion.pdf` |
-| `taller_final_facilito/practica_duckdb_campus_unal.qmd` | `taller_final_facilito/datos/` | `.html` |
+| `taller_final_simplificado/practica_duckdb_campus_unal.qmd` | `taller_final_simplificado/datos/` | `.html` |
 
 `references.bib` y `apa.csl` dan las citas; `filtro_quarto.lua` toma las etiquetas de los bloques `bash` y `sql` y ajusta el título de la versión para estudiantes.
 

@@ -52,7 +52,7 @@ Toda la instalación es un solo comando en la terminal (en una celda de Colab, a
 pip install duckdb
 ```
 
-Abra Python, un cuaderno de Jupyter o Colab **en esta carpeta** (`taller_final_facilito`) y ejecute el código. La primera vez, `INSTALL spatial` descarga la extensión espacial (unos segundos, con internet); de ahí en adelante funciona sin conexión.
+Abra Python, un cuaderno de Jupyter o Colab **en esta carpeta** (`taller_final_simplificado`) y ejecute el código. La primera vez, `INSTALL spatial` descarga la extensión espacial (unos segundos, con internet); de ahí en adelante funciona sin conexión.
 
 En Colab, suba antes los dos archivos de `datos/` con el panel de archivos, dentro de una carpeta llamada `datos`.
 
